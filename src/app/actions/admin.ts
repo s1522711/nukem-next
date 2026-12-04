@@ -6,6 +6,11 @@ import { revalidatePath } from 'next/cache'
 import { writeFile, mkdir, unlink } from 'fs/promises'
 import { join } from 'path'
 import { existsSync } from 'fs'
+import { put, del } from '@vercel/blob'
+
+// On Vercel the filesystem is read-only, so uploads go to Vercel Blob.
+// Locally (no BLOB_READ_WRITE_TOKEN) they are written to public/img/products.
+const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN
 
 async function checkAdmin() {
   const session = await getSession()
@@ -49,11 +54,15 @@ export async function deleteItem(formData: FormData) {
   
   if (itemId) {
     const item = await prisma.item.findUnique({ where: { id: itemId } })
-    if (item && item.imageLocation?.startsWith('/img/products/')) {
+    if (item?.imageLocation) {
       try {
-        const filePath = join(process.cwd(), 'public', item.imageLocation)
-        if (existsSync(filePath)) {
-          await unlink(filePath)
+        if (item.imageLocation.startsWith('/img/products/')) {
+          const filePath = join(process.cwd(), 'public', item.imageLocation)
+          if (existsSync(filePath)) {
+            await unlink(filePath)
+          }
+        } else if (useBlob && item.imageLocation.includes('.blob.vercel-storage.com/')) {
+          await del(item.imageLocation)
         }
       } catch (e) {
         console.error('Failed to delete image file:', e)
@@ -82,19 +91,20 @@ export async function addItem(formData: FormData) {
   let imageLocation = '/img/index/tsar-bobma.webp'
 
   if (imageFile && imageFile.size > 0) {
-    const bytes = await imageFile.arrayBuffer()
-    const buffer = Buffer.from(bytes)
-
-    const uploadsDir = join(process.cwd(), 'public', 'img', 'products')
-    if (!existsSync(uploadsDir)) {
-      await mkdir(uploadsDir, { recursive: true })
-    }
-
     const fileName = `${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, '')}`
-    const path = join(uploadsDir, fileName)
-    
-    await writeFile(path, buffer)
-    imageLocation = `/img/products/${fileName}`
+
+    if (useBlob) {
+      const blob = await put(`products/${fileName}`, imageFile, { access: 'public' })
+      imageLocation = blob.url
+    } else {
+      const buffer = Buffer.from(await imageFile.arrayBuffer())
+      const uploadsDir = join(process.cwd(), 'public', 'img', 'products')
+      if (!existsSync(uploadsDir)) {
+        await mkdir(uploadsDir, { recursive: true })
+      }
+      await writeFile(join(uploadsDir, fileName), buffer)
+      imageLocation = `/img/products/${fileName}`
+    }
   }
   
   if (itemCode && itemName && !isNaN(price)) {

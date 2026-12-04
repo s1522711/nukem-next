@@ -26,8 +26,9 @@ docker compose up -d --build
 ```
 
 The container will:
-1. Apply any schema changes to the database (`prisma db push`)
-2. Start the Next.js server on port 3000
+1. Apply any pending migrations to the database (`prisma migrate deploy`)
+2. Seed the default users and products (safe to re-run)
+3. Start the Next.js server on port 3000
 
 The port is bound to `127.0.0.1:3000` — it is only reachable from the server itself, not from the internet.
 
@@ -83,19 +84,18 @@ Docker will build a new image and swap the container with zero manual steps. The
 
 ## Database
 
-The SQLite database is stored in a named Docker volume (`db_data`) mounted at `/data/prod.db` inside the container. It persists across container restarts and rebuilds.
+Postgres runs in the `db` service and stores its data in a named Docker volume (`db_data`). It persists across container restarts and rebuilds.
 
 ### Backup
 
 ```sh
-docker compose exec app sh -c 'cp /data/prod.db /data/prod.db.bak'
-docker cp $(docker compose ps -q app):/data/prod.db ./prod.db.bak
+docker compose exec db pg_dump -U nukem nukem > backup.sql
 ```
 
 ### Restore
 
 ```sh
-docker cp ./prod.db.bak $(docker compose ps -q app):/data/prod.db
+docker compose exec -T db psql -U nukem nukem < backup.sql
 docker compose restart app
 ```
 
@@ -103,7 +103,8 @@ docker compose restart app
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | Yes | Path to the SQLite file. Keep as `file:/data/prod.db`. |
+| `DATABASE_URL` | Yes | Postgres connection string. The compose file points it at the `db` service. |
+| `DATABASE_URL_UNPOOLED` | Yes | Direct (non-pooled) connection used for migrations. Same as `DATABASE_URL` in Docker. |
 | `SESSION_SECRET` | Yes | Secret used to sign JWT session tokens. Must be a strong random value. |
 | `SECURE_COOKIES` | Yes | Set to `true` — required since users connect over HTTPS via the reverse proxy. |
 
@@ -117,7 +118,7 @@ Check the logs: `docker compose logs app`
 - Confirm the reverse proxy is forwarding the `Host` header correctly.
 
 **Database errors on startup**
-The entrypoint runs `prisma db push` before starting. If it fails, the schema in `prisma/schema.prisma` may have a conflict with the existing database. Back up and inspect the database, or drop the volume to start fresh:
+The entrypoint runs `prisma migrate deploy` before starting. If it fails, check `docker compose logs db` and that the migrations in `prisma/migrations` match the database. Back up and inspect the database, or drop the volume to start fresh:
 ```sh
 docker compose down -v
 docker compose up -d --build

@@ -1,5 +1,5 @@
 #!/bin/sh
 set -e
-npx prisma db push
+npx prisma migrate deploy
 npx prisma db seed
 exec node_modules/.bin/next start

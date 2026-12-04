@@ -1,8 +1,16 @@
 import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 
-const secretKey = process.env.SESSION_SECRET || 'nukem-secret-key-development'
-const encodedKey = new TextEncoder().encode(secretKey)
+function getKey() {
+  const secretKey = process.env.SESSION_SECRET
+  if (!secretKey) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('SESSION_SECRET is not set')
+    }
+    return new TextEncoder().encode('nukem-secret-key-development')
+  }
+  return new TextEncoder().encode(secretKey)
+}
 
 export type SessionPayload = {
   userId: number
@@ -16,12 +24,12 @@ export async function encrypt(payload: SessionPayload) {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
-    .sign(encodedKey)
+    .sign(getKey())
 }
 
 export async function decrypt(session: string | undefined = '') {
   try {
-    const { payload } = await jwtVerify(session, encodedKey, {
+    const { payload } = await jwtVerify(session, getKey(), {
       algorithms: ['HS256'],
     })
     return payload as SessionPayload
