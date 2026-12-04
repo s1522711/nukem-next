@@ -3,6 +3,7 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ChangePasswordForm } from '@/components/ChangePasswordForm'
+import { syncAchievements } from '@/lib/achievementStore'
 
 export default async function UserCpPage() {
   const session = await getSession()
@@ -18,6 +19,9 @@ export default async function UserCpPage() {
   if (!user) {
     redirect('/login')
   }
+
+  const achievements = await syncAchievements(user.id)
+  const unlockedCount = achievements.filter(a => a.unlocked).length
 
   return (
     <div className="container mx-auto px-4 py-16 max-w-5xl">
@@ -42,6 +46,32 @@ export default async function UserCpPage() {
               {user.admin ? 'Level_4_Command' : 'Level_1_Standard'}
             </span>
           </p>
+        </div>
+      </div>
+
+      <div className="bg-obsidian-light/50 border border-obsidian-border p-8 tactical-border mb-12 backdrop-blur-md">
+        <div className="flex items-baseline justify-between mb-6 border-b border-cyan-glow/20 pb-2">
+          <h2 className="text-xl font-bold text-slate-200 uppercase tracking-widest">Commendations</h2>
+          <span className="font-mono text-xs text-cyan-glow tracking-widest">{unlockedCount} / {achievements.length} UNLOCKED</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {achievements.map(a => (
+            <div
+              key={a.id}
+              className={`p-4 border tactical-border-sm font-mono ${a.unlocked ? 'border-cyan-glow/60 bg-cyan-glow/10 box-shadow-cyan' : 'border-obsidian-border bg-obsidian/60 opacity-50'}`}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <span className={`w-2 h-2 ${a.unlocked ? 'bg-cyan-glow animate-pulse-fast' : 'bg-obsidian-border'}`}></span>
+                <span className={`text-sm font-bold uppercase tracking-wider ${a.unlocked ? 'text-cyan-glow' : 'text-slate-500'}`}>
+                  {a.unlocked ? a.name : '[LOCKED]'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">{a.description}</p>
+              {a.unlockedAt && (
+                <p className="text-[10px] text-cyan-glow/50 mt-2 tracking-widest">UNLOCKED {a.unlockedAt.toLocaleDateString()}</p>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 

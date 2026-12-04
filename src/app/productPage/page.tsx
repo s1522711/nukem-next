@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AddToCartButton } from '@/components/AddToCartButton'
 import { ProductImage } from '@/components/ProductImage'
+import { hasClassifiedClearance } from '@/lib/classified'
+import { ProductReviews } from '@/components/ProductReviews'
 
 const COLOR_CLASSES = [
   { value: 'bg-blue-500', hex: '#3b82f6' },
@@ -49,10 +51,16 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
     redirect('/')
   }
 
+  // Classified products only exist for people who entered the Konami code.
+  if (item.classified && !(await hasClassifiedClearance())) {
+    redirect('/')
+  }
+
   // Get random other items
   const allItems = await prisma.item.findMany({
     where: {
       itemCode: { not: itemCode },
+      classified: false,
     },
   })
   
@@ -63,6 +71,14 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
       <div className="absolute top-0 right-10 text-[100px] md:text-[200px] font-bold text-obsidian-border/30 z-0 select-none tracking-tighter">
         {item.itemCode}
       </div>
+
+      {item.classified && (
+        <div className="relative z-10 mb-10 border border-crimson bg-crimson-dim/60 px-6 py-4 font-mono text-sm tracking-widest uppercase text-crimson box-shadow-crimson flex flex-wrap items-center gap-3">
+          <span className="w-2 h-2 bg-crimson animate-pulse-fast"></span>
+          <span className="font-bold">Clearance granted.</span>
+          <span className="text-crimson/70">This asset does not exist. You were never here.</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 mb-24 relative z-10">
         <div className="relative overflow-hidden bg-obsidian-border/50 p-2 border border-cyan-glow/30 tactical-border box-shadow-cyan min-h-80">
@@ -123,10 +139,17 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
           </div>
           
           <div className="mb-12 border-l-2 border-cyan-glow/50 pl-6 bg-cyan-glow/5 py-4">
-            <p className="text-lg text-slate-300 font-mono leading-relaxed">
-              Experience the ultimate destructive capability with the <span className="text-cyan-glow font-bold">{item.itemName}</span>. 
-              Engineered for maximum impact and unparalleled performance in the field.
-            </p>
+            {item.classified ? (
+              <p className="text-lg text-slate-300 font-mono leading-relaxed">
+                One button. No confirmation dialog. No undo. The <span className="text-crimson font-bold">{item.itemName}</span> ships
+                pre-wired to everything. Do not let the intern near it.
+              </p>
+            ) : (
+              <p className="text-lg text-slate-300 font-mono leading-relaxed">
+                Experience the ultimate destructive capability with the <span className="text-cyan-glow font-bold">{item.itemName}</span>.
+                Engineered for maximum impact and unparalleled performance in the field.
+              </p>
+            )}
           </div>
           
           <AddToCartButton 
@@ -140,6 +163,8 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
           />
         </div>
       </div>
+
+      <ProductReviews itemId={item.id} itemCode={item.itemCode} />
 
       <div className="pt-16 border-t border-obsidian-border relative z-10">
         <div className="flex items-center gap-3 mb-8">

@@ -6,8 +6,10 @@ import { logout } from '@/app/actions/auth'
 import type { SessionPayload } from '@/lib/session'
 import { useCart } from './CartProvider'
 import { usePathname } from 'next/navigation'
+import type { Defcon } from '@/lib/defcon'
+import { DefconMeter } from './DefconMeter'
 
-export function Navbar({ session }: { session: SessionPayload | null }) {
+export function Navbar({ session, defcon }: { session: SessionPayload | null; defcon: Defcon }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const { totalItems, setIsCartOpen } = useCart()
   const pathname = usePathname()
@@ -17,7 +19,12 @@ export function Navbar({ session }: { session: SessionPayload | null }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-obsidian-light/95 border-b-2 border-cyan-glow/30 shadow-[0_4px_20px_rgba(0,240,255,0.1)]">
+    <header className={`sticky top-0 z-40 w-full bg-obsidian-light/95 border-b-2 ${defcon.level === 1 ? 'border-crimson shadow-[0_4px_20px_rgba(255,42,42,0.25)]' : 'border-cyan-glow/30 shadow-[0_4px_20px_rgba(0,240,255,0.1)]'}`}>
+      {defcon.level === 1 && (
+        <div className="bg-crimson text-obsidian text-center text-[10px] font-bold tracking-[0.4em] uppercase py-0.5 animate-pulse-fast">
+          Maximum readiness {'//'} Demand exceeds containment
+        </div>
+      )}
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         
         {/* Left Side: Brand and Desktop Links */}
@@ -42,6 +49,7 @@ export function Navbar({ session }: { session: SessionPayload | null }) {
 
         {/* Right Side: Desktop Auth & Mobile Toggle */}
         <div className="flex items-center gap-4">
+          <DefconMeter defcon={defcon} />
           
           {/* Desktop Auth */}
           <div className="hidden md:flex items-center gap-6">

@@ -5,6 +5,10 @@ import { Navbar } from '@/components/Navbar'
 import { getSession } from '@/lib/session'
 import { CartProvider } from '@/components/CartProvider'
 import { SlideOutCart } from '@/components/SlideOutCart'
+import { getDefcon } from '@/lib/defcon'
+import { KonamiCode } from '@/components/KonamiCode'
+import { AchievementToaster } from '@/components/AchievementToaster'
+import { getUnseenAchievements } from '@/lib/achievementStore'
 
 const shareTech = Share_Tech_Mono({ weight: '400', subsets: ['latin'] })
 
@@ -18,7 +22,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await getSession()
+  const [session, defcon] = await Promise.all([getSession(), getDefcon()])
+  const unseenAchievements = session ? await getUnseenAchievements(session.userId) : []
 
   return (
     <html lang="en" className="dark">
@@ -30,12 +35,14 @@ export default async function RootLayout({
         
         <CartProvider>
           <div className="relative z-10 flex flex-col min-h-screen">
-            <Navbar session={session} />
+            <Navbar session={session} defcon={defcon} />
             <main className="flex-grow">
               {children}
             </main>
           </div>
           <SlideOutCart />
+          <KonamiCode />
+          <AchievementToaster achievements={unseenAchievements} />
         </CartProvider>
       </body>
     </html>

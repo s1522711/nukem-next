@@ -17,6 +17,7 @@ type Item = {
   flairTextColorClass: string | null
   flairLink: string | null
   highYield: boolean
+  classified: boolean
 }
 
 const COLOR_CLASSES = [
@@ -110,7 +111,10 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
                 <td className="px-6 py-4 text-slate-500">{i.flairColorClass || '-'}</td>
                 <td className="px-6 py-4 text-slate-500">{i.flairTextColorClass || '-'}</td>
                 <td className="px-6 py-4 truncate max-w-[100px] text-slate-500">{i.flairLink || '-'}</td>
-                <td className="px-6 py-4 text-cyan-glow font-bold">{i.highYield ? 'HIGH' : '-'}</td>
+                <td className="px-6 py-4 font-bold">
+                  <span className="text-cyan-glow">{i.highYield ? 'HIGH' : '-'}</span>
+                  {i.classified && <span className="ml-2 text-crimson text-[10px] border border-crimson/50 px-1">CLASSIFIED</span>}
+                </td>
                 <AdminItemActions item={i} />
               </tr>
             ))}
@@ -202,6 +206,11 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
                         <label className="flex items-center gap-3 cursor-pointer">
                           <input type="checkbox" name="highYield" className="w-4 h-4 bg-obsidian border border-cyan-glow/50 text-cyan-glow focus:ring-cyan-glow/50 accent-cyan-glow" value="true" />
                           <span className="text-xs font-bold text-crimson uppercase tracking-widest text-shadow-crimson">HIGH-YIELD ORDNANCE</span>
+                        </label>
+
+                        <label className="flex items-center gap-3 cursor-pointer mt-3" title="Hidden from the store. Only reachable with the Konami code.">
+                          <input type="checkbox" name="classified" className="w-4 h-4 bg-obsidian border border-cyan-glow/50 text-cyan-glow focus:ring-cyan-glow/50 accent-cyan-glow" value="true" />
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">CLASSIFIED (KONAMI ONLY)</span>
                         </label>
                       </div>
                     </div>

@@ -3,6 +3,19 @@
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
+import { evaluateCoupon, redeemCoupon } from '@/lib/coupons'
+import { hasClassifiedClearance } from '@/lib/classified'
+import { syncAchievements } from '@/lib/achievementStore'
+import { revalidatePath } from 'next/cache'
+
+// Lets the payment page preview a coupon. The real check happens again in processCheckout.
+export async function previewCoupon(code: string, subtotal: number): Promise<{ error?: string; label?: string; discount?: number; freeItemName?: string }> {
+  if (!(await getSession())) return { error: 'You must be logged in' }
+  if (typeof code !== 'string' || !Number.isFinite(subtotal) || subtotal < 0) return { error: 'Invalid request' }
+  const result = await evaluateCoupon(code, subtotal)
+  if (!result.ok) return { error: result.error }
+  return { label: result.label, discount: result.discount, freeItemName: result.freeItem?.itemName }
+}
 
 export async function processCheckout(formData: FormData) {
   const session = await getSession()
@@ -72,15 +85,19 @@ export async function processCheckout(formData: FormData) {
   }
 
   // Fetch real items to calculate total and prevent client spoofing
-  let total = 0
-  const orderItemsData = []
+  let subtotal = 0
+  let needsTwoKeys = false
+  let needsClearance = false
+  const orderItemsData: { itemCode: string; itemName: string; price: number; quantity: number }[] = []
 
   for (const ci of cartItems) {
     const item = await prisma.item.findUnique({ where: { itemCode: ci.itemCode } })
     if (!item) {
       redirect(`/checkout?error=Item+not+found`)
     }
-    total += item.price * ci.quantity
+    subtotal += item.price * ci.quantity
+    needsTwoKeys ||= item.highYield
+    needsClearance ||= item.classified
     orderItemsData.push({
       itemCode: item.itemCode,
       itemName: item.itemName,
@@ -89,25 +106,74 @@ export async function processCheckout(formData: FormData) {
     })
   }
 
-  if (cartItems.length > 0) {
-    total += 100 // Add $100 Logistics/Shipping Fee
+  if (needsClearance && !(await hasClassifiedClearance())) {
+    redirect(`/checkout?error=Item+not+found`)
   }
 
-  const order = await prisma.order.create({
-    data: {
-      name: `${firstName} ${lastName}`,
-      email,
-      country,
-      address,
-      zip,
-      last4cc,
-      userId: session.userId,
-      total,
-      items: {
-        create: orderItemsData
+  // Two-person rule: high-yield orders need both launch keys turned within a second of each other.
+  if (needsTwoKeys && !launchKeysValid(formData.get('keyA'), formData.get('keyB'))) {
+    redirect(`/checkout/payment?error=Two-person+rule+violated.+Turn+both+launch+keys+within+one+second.`)
+  }
+
+  const couponCode = ((formData.get('couponCode') as string | null) ?? '').trim()
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    let discount = 0
+    let appliedCode: string | null = null
+    const lines = [...orderItemsData]
+
+    if (couponCode) {
+      const result = await evaluateCoupon(couponCode, subtotal, tx)
+      if (!result.ok) return { error: result.error }
+      if (!(await redeemCoupon(result.coupon.id, tx))) return { error: 'This coupon has been fully redeemed' }
+      discount = result.discount
+      appliedCode = result.coupon.code
+      if (result.freeItem) {
+        lines.push({ itemCode: result.freeItem.itemCode, itemName: result.freeItem.itemName, price: 0, quantity: 1 })
       }
     }
+
+    const total = subtotal - discount + SHIPPING_FEE
+    const order = await tx.order.create({
+      data: {
+        name: `${firstName} ${lastName}`,
+        email,
+        country,
+        address,
+        zip,
+        last4cc,
+        userId: session.userId,
+        total,
+        couponCode: appliedCode,
+        discount,
+        items: {
+          create: lines
+        }
+      }
+    })
+    return { orderId: order.id }
   })
 
-  redirect(`/checkout/confirmed?orderId=${order.id}`)
+  if ('error' in outcome) {
+    redirect(`/checkout/payment?error=${encodeURIComponent(outcome.error ?? 'Coupon error')}`)
+  }
+
+  // Save any achievements this order earned; the layout shows a toast for each new one.
+  await syncAchievements(session.userId)
+  revalidatePath('/', 'layout')
+
+  // `new=1` tells the confirmation page to clear the cart (it is also used to view old orders).
+  redirect(`/checkout/confirmed?orderId=${outcome.orderId}&new=1`)
+}
+
+const SHIPPING_FEE = 100 // $100 Logistics/Shipping Fee
+
+function launchKeysValid(rawA: FormDataEntryValue | null, rawB: FormDataEntryValue | null) {
+  const a = Number(rawA)
+  const b = Number(rawB)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return false
+  const now = Date.now()
+  const latest = Math.max(a, b)
+  // Keys must be turned within 1s of each other, recently, and not in the future.
+  return Math.abs(a - b) <= 1000 && latest <= now + 60_000 && now - latest <= 30 * 60_000
 }

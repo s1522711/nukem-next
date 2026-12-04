@@ -1,7 +1,8 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { createSession, getSession } from '@/lib/session'
+import { createSession } from '@/lib/session'
+import { requireAdmin } from '@/lib/requireAdmin'
 import { hashPassword, validateNewPassword } from '@/lib/password'
 import { validateImageFile } from '@/lib/uploads'
 import { revalidatePath } from 'next/cache'
@@ -14,13 +15,7 @@ import { put, del } from '@vercel/blob'
 // Locally (no BLOB_READ_WRITE_TOKEN) they are written to public/img/products.
 const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN
 
-async function checkAdmin() {
-  const session = await getSession()
-  if (!session || !session.admin) {
-    throw new Error('Unauthorized')
-  }
-  return session
-}
+const checkAdmin = requireAdmin
 
 export async function deleteUser(formData: FormData) {
   await checkAdmin()
@@ -118,6 +113,7 @@ export async function addItem(formData: FormData): Promise<{ error?: string }> {
   const flairLink = formData.get('flairLink') as string
   const imageFile = formData.get('imageFile') as File
   const highYield = formData.get('highYield') === 'true'
+  const classified = formData.get('classified') === 'true'
 
   if (!itemCode || !itemName || isNaN(price) || price < 0) {
     return { error: 'Asset ID, name and a valid price are required' }
@@ -160,7 +156,8 @@ export async function addItem(formData: FormData): Promise<{ error?: string }> {
       flairColorClass: flairColorClass || null,
       flairTextColorClass: flairTextColorClass || null,
       flairLink: flairLink || null,
-      highYield
+      highYield,
+      classified,
     }
   })
   revalidatePath('/admin')

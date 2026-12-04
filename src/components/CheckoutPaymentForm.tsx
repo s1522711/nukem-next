@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { CouponField, type AppliedCoupon } from './CouponField'
+import { TwoKeyLaunch } from './TwoKeyLaunch'
 import { processCheckout } from '@/app/actions/checkout'
 import { useCart } from './CartProvider'
 import { SubmitButton } from './SubmitButton'
@@ -19,9 +21,13 @@ type BillingData = {
 const BILLING_KEY = 'nukem_billing'
 const noopSubscribe = () => () => {}
 
-export function CheckoutPaymentForm() {
+export function CheckoutPaymentForm({ highYieldCodes }: { highYieldCodes: string[] }) {
   const router = useRouter()
-  const { items } = useCart()
+  const { items, subtotal, shippingFee } = useCart()
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null)
+  const [keysArmed, setKeysArmed] = useState(false)
+  const needsTwoKeys = items.some(i => highYieldCodes.includes(i.itemCode))
+  const estimatedTotal = subtotal - (coupon?.discount ?? 0) + shippingFee
   // Saved by the first checkout step. undefined while rendering on the server.
   const storedBilling = useSyncExternalStore<string | null | undefined>(
     noopSubscribe,
@@ -185,7 +191,26 @@ export function CheckoutPaymentForm() {
           </div>
         )}
 
+        <div className="border-t border-obsidian-border pt-6 space-y-6">
+          <CouponField subtotal={subtotal} applied={coupon} onChange={setCoupon} />
+
+          <div className="font-mono text-sm space-y-2">
+            <div className="flex justify-between text-slate-400"><span>Subtotal</span><span>${subtotal.toLocaleString()}</span></div>
+            {coupon && coupon.discount > 0 && (
+              <div className="flex justify-between text-green-400"><span>Coupon ({coupon.code})</span><span>-${coupon.discount.toLocaleString()}</span></div>
+            )}
+            {coupon?.freeItemName && (
+              <div className="flex justify-between text-green-400"><span>Bonus: 1x {coupon.freeItemName}</span><span>FREE</span></div>
+            )}
+            <div className="flex justify-between text-slate-400"><span>Logistics/Transport</span><span>${shippingFee.toLocaleString()}</span></div>
+            <div className="flex justify-between text-cyan-glow font-bold text-base border-t border-obsidian-border pt-2"><span>TOTAL</span><span>${estimatedTotal.toLocaleString()}</span></div>
+          </div>
+
+          {needsTwoKeys && <TwoKeyLaunch onArmedChange={setKeysArmed} />}
+        </div>
+
         <SubmitButton 
+          disabled={needsTwoKeys && !keysArmed}
           loadingText="Authorizing Transfer..." 
           className={`w-full mt-8 py-4 tactical-border font-bold uppercase tracking-[0.2em] transition-all duration-300 ${
             billingData.paymentMethod === 'crypto' 

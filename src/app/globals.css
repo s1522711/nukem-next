@@ -15,6 +15,8 @@
 
   --animate-scan: scan 4s linear infinite;
   --animate-pulse-fast: pulse-fast 1s ease-in-out infinite;
+  --animate-marquee: marquee 60s linear infinite;
+  --animate-shake: shake 0.5s ease-in-out 2;
 
   @keyframes scan {
     0% { transform: translateY(-100%); }
@@ -23,6 +25,18 @@
   @keyframes pulse-fast {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; }
+  }
+  /* Content is rendered twice, so moving by half loops seamlessly. */
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    20% { transform: translate(-8px, 4px) rotate(-1deg); }
+    40% { transform: translate(8px, -4px) rotate(1deg); }
+    60% { transform: translate(-6px, -2px) rotate(-0.5deg); }
+    80% { transform: translate(6px, 2px) rotate(0.5deg); }
   }
 }
 
@@ -88,5 +102,12 @@
   .custom-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 240, 255, 0.3) rgba(0, 240, 255, 0.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-shake {
+    animation: none;
   }
 }

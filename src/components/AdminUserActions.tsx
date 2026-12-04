@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { useIsClient } from '@/lib/useIsClient'
 import { createPortal } from 'react-dom'
 import { deleteUser, toggleAdmin, setUserPassword } from '@/app/actions/admin'
+import { resetAchievements } from '@/app/actions/achievements'
 
 export function AdminUserActions({ user }: { user: { id: number, username: string, admin: boolean } }) {
-  const [confirmAction, setConfirmAction] = useState<'promote' | 'demote' | 'purge' | null>(null)
+  const [confirmAction, setConfirmAction] = useState<'promote' | 'demote' | 'purge' | 'reset' | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const mounted = useIsClient()
@@ -33,6 +34,9 @@ export function AdminUserActions({ user }: { user: { id: number, username: strin
       if (confirmAction === 'purge') {
         await deleteUser(formData)
         setSuccessMsg('Task successful: Operative purged permanently.')
+      } else if (confirmAction === 'reset') {
+        await resetAchievements(user.id)
+        setSuccessMsg(`Task successful: Commendations for ${user.username} revoked.`)
       } else {
         formData.append('currentAdmin', user.admin.toString())
         await toggleAdmin(formData)
@@ -92,6 +96,12 @@ export function AdminUserActions({ user }: { user: { id: number, username: strin
           Passcode
         </button>
         <button
+          onClick={() => setConfirmAction('reset')}
+          className="text-violet-400 hover:text-white px-3 py-1 border border-violet-400/30 hover:bg-violet-400/20 text-[10px] uppercase tracking-widest transition-all"
+        >
+          Reset Medals
+        </button>
+        <button
           onClick={handleDeleteClick}
           className="text-crimson hover:text-white px-3 py-1 border border-crimson/30 hover:bg-crimson/20 hover:border-crimson text-[10px] uppercase tracking-widest transition-all"
         >
@@ -110,11 +120,15 @@ export function AdminUserActions({ user }: { user: { id: number, username: strin
             <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-cyan-glow"></div>
 
             <h3 className={`text-xl font-bold uppercase tracking-widest mb-4 ${confirmAction === 'purge' ? 'text-crimson' : 'text-cyan-glow'}`}>
-              {confirmAction === 'purge' ? 'Confirm Purge Directive' : 'Confirm Clearance Change'}
+              {confirmAction === 'purge' ? 'Confirm Purge Directive' : confirmAction === 'reset' ? 'Confirm Commendation Reset' : 'Confirm Clearance Change'}
             </h3>
 
             <p className="text-slate-300 mb-8 font-mono text-sm leading-relaxed">
-              Are you sure you want to <span className="font-bold text-white">{confirmAction}</span> operative ID: {user.id}? This action will be logged in the mainframe.
+              {confirmAction === 'reset' ? (
+                <>Revoke every commendation for <span className="font-bold text-white">{user.username}</span>? Their past orders will no longer count, so they start again from zero.</>
+              ) : (
+                <>Are you sure you want to <span className="font-bold text-white">{confirmAction}</span> operative ID: {user.id}? This action will be logged in the mainframe.</>
+              )}
             </p>
 
             <div className="flex justify-end gap-4">
