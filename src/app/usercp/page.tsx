@@ -3,7 +3,7 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ChangePasswordForm } from '@/components/ChangePasswordForm'
-import { computeAchievements } from '@/lib/achievements'
+import { syncAchievements } from '@/lib/achievementStore'
 
 export default async function UserCpPage() {
   const session = await getSession()
@@ -20,10 +20,7 @@ export default async function UserCpPage() {
     redirect('/login')
   }
 
-  const classifiedCodes = new Set(
-    (await prisma.item.findMany({ where: { classified: true }, select: { itemCode: true } })).map(i => i.itemCode),
-  )
-  const achievements = computeAchievements(user.orders, classifiedCodes)
+  const achievements = await syncAchievements(user.id)
   const unlockedCount = achievements.filter(a => a.unlocked).length
 
   return (
@@ -70,6 +67,9 @@ export default async function UserCpPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">{a.description}</p>
+              {a.unlockedAt && (
+                <p className="text-[10px] text-cyan-glow/50 mt-2 tracking-widest">UNLOCKED {a.unlockedAt.toLocaleDateString()}</p>
+              )}
             </div>
           ))}
         </div>

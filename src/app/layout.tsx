@@ -7,6 +7,8 @@ import { CartProvider } from '@/components/CartProvider'
 import { SlideOutCart } from '@/components/SlideOutCart'
 import { getDefcon } from '@/lib/defcon'
 import { KonamiCode } from '@/components/KonamiCode'
+import { AchievementToaster } from '@/components/AchievementToaster'
+import { getUnseenAchievements } from '@/lib/achievementStore'
 
 const shareTech = Share_Tech_Mono({ weight: '400', subsets: ['latin'] })
 
@@ -21,6 +23,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   const [session, defcon] = await Promise.all([getSession(), getDefcon()])
+  const unseenAchievements = session ? await getUnseenAchievements(session.userId) : []
 
   return (
     <html lang="en" className="dark">
@@ -39,6 +42,7 @@ export default async function RootLayout({
           </div>
           <SlideOutCart />
           <KonamiCode />
+          <AchievementToaster achievements={unseenAchievements} />
         </CartProvider>
       </body>
     </html>

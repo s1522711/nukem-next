@@ -51,4 +51,5 @@ export async function deleteReview(reviewId: number) {
 
   await prisma.review.delete({ where: { id: reviewId } })
   revalidatePath('/productPage')
+  revalidatePath('/admin')
 }

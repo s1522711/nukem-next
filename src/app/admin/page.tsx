@@ -4,6 +4,9 @@ import { redirect } from 'next/navigation'
 import { AdminItemsManager } from '@/components/AdminItemsManager'
 import { AdminUserActions } from '@/components/AdminUserActions'
 import { AdminCouponsManager } from '@/components/AdminCouponsManager'
+import { AdminReviewsManager } from '@/components/AdminReviewsManager'
+import { countUnlockedAchievements } from '@/lib/achievementStore'
+import { ACHIEVEMENT_COUNT } from '@/lib/achievements'
 
 export default async function AdminDashboard() {
   const session = await getSession()
@@ -23,6 +26,14 @@ export default async function AdminDashboard() {
   const items = await prisma.item.findMany()
 
   const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } })
+  const medalCounts = await countUnlockedAchievements()
+
+  const reviews = await prisma.review.findMany({
+    orderBy: { updatedAt: 'desc' },
+    include: { user: { select: { username: true } }, item: { select: { itemCode: true, itemName: true } } },
+  })
+  // A review is verified when its author has ordered that item.
+  const purchased = new Set(orders.flatMap(o => o.items.map(i => `${o.userId}:${i.itemCode}`)))
 
   return (
     <div className="container mx-auto px-4 py-16 max-w-7xl">
@@ -47,6 +58,7 @@ export default async function AdminDashboard() {
                   <th className="px-6 py-4">ID_Code</th>
                   <th className="px-6 py-4">Callsign</th>
                   <th className="px-6 py-4">Clearance</th>
+                  <th className="px-6 py-4">Medals</th>
                   <th className="px-6 py-4 text-right">Directives</th>
                 </tr>
               </thead>
@@ -60,6 +72,7 @@ export default async function AdminDashboard() {
                         {u.admin ? 'Lvl_4_Admin' : 'Lvl_1_User'}
                       </span>
                     </td>
+                    <td className="px-6 py-4 text-violet-400">{medalCounts.get(u.id) ?? 0} / {ACHIEVEMENT_COUNT}</td>
                     <AdminUserActions user={u} />
                   </tr>
                 ))}
@@ -89,6 +102,23 @@ export default async function AdminDashboard() {
               expiresAt: c.expiresAt?.toISOString() ?? null,
             }))}
             items={items.map(i => ({ itemCode: i.itemCode, itemName: i.itemName }))}
+          />
+        </section>
+
+        {/* Reviews Section */}
+        <section>
+          <AdminReviewsManager
+            reviews={reviews.map(r => ({
+              id: r.id,
+              itemCode: r.item.itemCode,
+              itemName: r.item.itemName,
+              username: r.user.username,
+              verified: purchased.has(`${r.userId}:${r.item.itemCode}`),
+              blastRadius: r.blastRadius,
+              subtlety: r.subtlety,
+              body: r.body,
+              updatedAt: r.updatedAt.toISOString(),
+            }))}
           />
         </section>
 

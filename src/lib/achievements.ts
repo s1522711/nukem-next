@@ -11,7 +11,7 @@ export type Achievement = {
   unlocked: boolean
 }
 
-// Everything is derived from order history, so there is nothing extra to store.
+// Works out which achievements a set of orders earns. Unlocks are saved by syncAchievements.
 export function computeAchievements(orders: OrderSummary[], classifiedCodes: Set<string>): Achievement[] {
   const lines = orders.flatMap(o => o.items)
   const paidLines = lines.filter(l => l.price > 0) // free coupon items don't count as purchases
@@ -72,3 +72,5 @@ export function computeAchievements(orders: OrderSummary[], classifiedCodes: Set
     },
   ]
 }
+
+export const ACHIEVEMENT_COUNT = computeAchievements([], new Set()).length

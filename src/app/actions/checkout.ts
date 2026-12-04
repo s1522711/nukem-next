@@ -5,6 +5,8 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import { evaluateCoupon, redeemCoupon } from '@/lib/coupons'
 import { hasClassifiedClearance } from '@/lib/classified'
+import { syncAchievements } from '@/lib/achievementStore'
+import { revalidatePath } from 'next/cache'
 
 // Lets the payment page preview a coupon. The real check happens again in processCheckout.
 export async function previewCoupon(code: string, subtotal: number): Promise<{ error?: string; label?: string; discount?: number; freeItemName?: string }> {
@@ -155,6 +157,10 @@ export async function processCheckout(formData: FormData) {
   if ('error' in outcome) {
     redirect(`/checkout/payment?error=${encodeURIComponent(outcome.error ?? 'Coupon error')}`)
   }
+
+  // Save any achievements this order earned; the layout shows a toast for each new one.
+  await syncAchievements(session.userId)
+  revalidatePath('/', 'layout')
 
   // `new=1` tells the confirmation page to clear the cart (it is also used to view old orders).
   redirect(`/checkout/confirmed?orderId=${outcome.orderId}&new=1`)

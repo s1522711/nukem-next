@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ClearCartEffect } from '@/components/ClearCartEffect'
 import { LaunchButton } from '@/components/LaunchButton'
 import { ShipmentTracker } from '@/components/ShipmentTracker'
-import { getShipmentStatus } from '@/lib/shipment'
+import { currentTime, destinationFor } from '@/lib/shipment'
 
 export default async function CheckoutConfirmedPage({ searchParams }: { searchParams: { orderId?: string, new?: string } }) {
   const session = await getSession()
@@ -35,7 +35,6 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
   })
   
   const highYieldMap = new Map(realItems.map(i => [i.itemCode, i.highYield]))
-  const shipment = getShipmentStatus(order.createdAt, order.country)
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 relative overflow-hidden">
@@ -95,8 +94,8 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
                 <span className="text-cyan-glow font-bold tracking-widest">${order.total.toLocaleString()}</span>
               </div>
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                <span className="text-slate-500 tracking-widest uppercase text-xs">Current_Status</span>
-                <span className={`font-bold tracking-widest ${shipment.delivered ? 'text-cyan-glow' : 'text-green-400 animate-pulse'}`}>{shipment.current.code}</span>
+                <span className="text-slate-500 tracking-widest uppercase text-xs">Destination_Sector</span>
+                <span className="text-cyan-glow font-bold tracking-widest">{order.country}</span>
               </div>
             </div>
 
@@ -122,7 +121,7 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
             </div>
           </div>
 
-          <ShipmentTracker status={shipment} />
+          <ShipmentTracker createdAt={order.createdAt.getTime()} serverNow={currentTime()} destination={destinationFor(order.country)} />
 
           <div className="flex justify-center mt-8">
             <Link 

@@ -12,14 +12,17 @@ datasource db {
 }
 
 model User {
-  id             Int      @id @default(autoincrement())
-  username       String   @unique
-  password       String
-  admin          Boolean  @default(false)
+  id                  Int               @id @default(autoincrement())
+  username            String            @unique
+  password            String
+  admin               Boolean           @default(false)
   // Bumped to invalidate every existing login cookie for this user (e.g. on password change).
-  sessionVersion Int      @default(0)
-  orders         Order[]
-  reviews        Review[]
+  sessionVersion      Int               @default(0)
+  // Achievements only count orders placed after this (set when an admin resets them).
+  achievementsResetAt DateTime?
+  orders              Order[]
+  reviews             Review[]
+  achievements        UserAchievement[]
 }
 
 model Item {
@@ -99,4 +102,16 @@ model Review {
   updatedAt   DateTime @updatedAt
 
   @@unique([itemId, userId])
+}
+
+model UserAchievement {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  unlockedAt    DateTime @default(now())
+  // False until the unlock notification has been shown.
+  seen          Boolean  @default(false)
+
+  @@unique([userId, achievementId])
 }
