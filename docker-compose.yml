@@ -1,16 +1,34 @@
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nukem
+      POSTGRES_PASSWORD: nukem
+      POSTGRES_DB: nukem
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nukem"]
+      interval: 5s
+      retries: 10
+
   app:
     build: .
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: file:/data/prod.db
+      DATABASE_URL: postgresql://nukem:nukem@db:5432/nukem
+      DATABASE_URL_UNPOOLED: postgresql://nukem:nukem@db:5432/nukem
       # Generate a strong random value: openssl rand -hex 32
       SESSION_SECRET: change-me-in-production
       SECURE_COOKIES: "true"
-    volumes:
-      - db_data:/data
 
 volumes:
   db_data:
