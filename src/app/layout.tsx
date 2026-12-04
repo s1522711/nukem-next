@@ -10,6 +10,7 @@ import { KonamiCode } from '@/components/KonamiCode'
 import { AchievementToaster } from '@/components/AchievementToaster'
 import { getUnseenAchievements } from '@/lib/achievementStore'
 import { PageTransition, TransitionScanline } from '@/components/PageTransition'
+import { SiteAnalytics } from '@/components/SiteAnalytics'
 
 const shareTech = Share_Tech_Mono({ weight: '400', subsets: ['latin'] })
 
@@ -46,6 +47,7 @@ export default async function RootLayout({
           <TransitionScanline />
           <AchievementToaster achievements={unseenAchievements} />
         </CartProvider>
+        <SiteAnalytics />
       </body>
     </html>
   )
