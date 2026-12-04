@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useIsClient } from '@/lib/useIsClient'
 import { useRouter } from 'next/navigation'
 import { useCart } from './CartProvider'
 
@@ -75,14 +76,10 @@ const COUNTRIES = [
 export function CheckoutClientForm() {
   const router = useRouter()
   const { items, totalPrice, subtotal, shippingFee } = useCart()
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsClient()
   const [paymentMethod, setPaymentMethod] = useState<'credit_card' | 'crypto' | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   if (!mounted) return null
   if (items.length === 0) {

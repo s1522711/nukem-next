@@ -110,7 +110,6 @@ export function MissileSim({ orderId, itemName, quantity = 1 }: { orderId: numbe
   // Animation Sequence
   useEffect(() => {
     let animationFrameId: number
-    let startTime: number | null = null
 
     if (phase === 'LAUNCHED') {
       const MAX_ALTITUDE = 1200 // km

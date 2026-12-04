@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useState, useSyncExternalStore } from 'react'
 
 export type CartItem = {
   itemCode: string
@@ -26,33 +26,52 @@ type CartContextType = {
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([])
-  const [isLoaded, setIsLoaded] = useState(false)
-  const [isCartOpen, setIsCartOpen] = useState(false)
+// The cart lives in localStorage and is read through useSyncExternalStore,
+// so it renders empty on the server and stays in sync across browser tabs.
+const CART_KEY = 'nukem-cart'
+const EMPTY_CART: CartItem[] = []
+let cartCache: { raw: string | null; items: CartItem[] } = { raw: null, items: EMPTY_CART }
+const cartListeners = new Set<() => void>()
 
-  // Load from local storage
-  useEffect(() => {
-    const stored = localStorage.getItem('nukem-cart')
-    if (stored) {
+function readCart(): CartItem[] {
+  const raw = localStorage.getItem(CART_KEY)
+  if (raw !== cartCache.raw) {
+    let items = EMPTY_CART
+    if (raw) {
       try {
-        setItems(JSON.parse(stored))
+        items = JSON.parse(raw)
       } catch (e) {
         console.error('Failed to parse cart', e)
       }
     }
-    setIsLoaded(true)
-  }, [])
+    cartCache = { raw, items }
+  }
+  return cartCache.items
+}
 
-  // Save to local storage
-  useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem('nukem-cart', JSON.stringify(items))
-    }
-  }, [items, isLoaded])
+function setCart(update: (prev: CartItem[]) => CartItem[]) {
+  localStorage.setItem(CART_KEY, JSON.stringify(update(readCart())))
+  cartListeners.forEach((listener) => listener())
+}
+
+function subscribeCart(listener: () => void) {
+  cartListeners.add(listener)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === CART_KEY) listener()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    cartListeners.delete(listener)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const items = useSyncExternalStore(subscribeCart, readCart, () => EMPTY_CART)
+  const [isCartOpen, setIsCartOpen] = useState(false)
 
   const addToCart = React.useCallback((newItem: CartItem) => {
-    setItems((prev) => {
+    setCart((prev) => {
       const existing = prev.find((i) => i.itemCode === newItem.itemCode)
       if (existing) {
         return prev.map((i) =>
@@ -67,7 +86,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const removeFromCart = React.useCallback((itemCode: string) => {
-    setItems((prev) => prev.filter((i) => i.itemCode !== itemCode))
+    setCart((prev) => prev.filter((i) => i.itemCode !== itemCode))
   }, [])
 
   const updateQuantity = React.useCallback((itemCode: string, quantity: number) => {
@@ -75,13 +94,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeFromCart(itemCode)
       return
     }
-    setItems((prev) =>
+    setCart((prev) =>
       prev.map((i) => (i.itemCode === itemCode ? { ...i, quantity } : i))
     )
   }, [removeFromCart])
 
   const clearCart = React.useCallback(() => {
-    setItems([])
+    setCart(() => EMPTY_CART)
   }, [])
 
   const totalItems = items.reduce((acc, i) => acc + i.quantity, 0)

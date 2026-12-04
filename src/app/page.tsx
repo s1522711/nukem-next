@@ -56,7 +56,7 @@ export default async function Home() {
             <h2 className="text-2xl font-bold text-slate-200 tracking-[0.15em]">AVAILABLE_ASSETS</h2>
           </div>
           <div className="text-sm text-cyan-glow tracking-widest hidden md:block">
-            ENTRIES: {items.length} // STATUS: SECURE
+            ENTRIES: {items.length} {'//'} STATUS: SECURE
           </div>
         </div>
 

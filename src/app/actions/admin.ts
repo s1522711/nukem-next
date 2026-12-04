@@ -65,7 +65,7 @@ export async function setUserPassword(formData: FormData): Promise<{ error?: str
 
   const result = await prisma.user.updateMany({
     where: { id: userId },
-    data: { password: hashPassword(newPassword) },
+    data: { password: await hashPassword(newPassword) },
   })
   if (result.count === 0) {
     return { error: 'User not found' }

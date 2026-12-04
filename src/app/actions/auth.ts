@@ -2,7 +2,7 @@
 
 import { prisma } from '@/lib/prisma'
 import { createSession, deleteSession, getSession } from '@/lib/session'
-import { hashPassword, validateNewPassword, type PasswordFormState } from '@/lib/password'
+import { hashPassword, needsRehash, validateNewPassword, verifyPassword, type PasswordFormState } from '@/lib/password'
 import { redirect } from 'next/navigation'
 
 export async function login(formData: FormData) {
@@ -14,17 +14,18 @@ export async function login(formData: FormData) {
     redirect('/login?error=Username+and+password+are+required')
   }
 
-  const hashedPassword = hashPassword(password)
+  const user = await prisma.user.findUnique({ where: { username } })
 
-  const user = await prisma.user.findFirst({
-    where: {
-      username: username,
-      password: hashedPassword,
-    },
-  })
-
-  if (!user) {
+  if (!user || !(await verifyPassword(password, user.password))) {
     redirect('/login?error=Invalid+username+or+password')
+  }
+
+  // Upgrade legacy SHA-256 (or outdated scrypt) hashes now that we have the plaintext.
+  if (needsRehash(user.password)) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: await hashPassword(password) },
+    })
   }
 
   await createSession(user.id, user.username, user.admin)
@@ -66,7 +67,7 @@ export async function register(formData: FormData) {
     redirect('/register?error=Username+already+exists')
   }
 
-  const hashedPassword = hashPassword(password)
+  const hashedPassword = await hashPassword(password)
 
   const user = await prisma.user.create({
     data: {
@@ -105,13 +106,13 @@ export async function changePassword(_prev: PasswordFormState, formData: FormDat
   }
 
   const user = await prisma.user.findUnique({ where: { id: session.userId } })
-  if (!user || user.password !== hashPassword(currentPassword)) {
+  if (!user || !(await verifyPassword(currentPassword, user.password))) {
     return { error: 'Current password is incorrect' }
   }
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { password: hashPassword(newPassword) },
+    data: { password: await hashPassword(newPassword) },
   })
 
   return { success: 'Password updated' }

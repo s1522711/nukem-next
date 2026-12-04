@@ -1,8 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
-import { deleteUser, toggleAdmin } from '@/app/actions/admin'
-
 import { AdminItemsManager } from '@/components/AdminItemsManager'
 import { AdminUserActions } from '@/components/AdminUserActions'
 

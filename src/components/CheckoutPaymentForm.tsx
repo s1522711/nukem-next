@@ -1,16 +1,42 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { processCheckout } from '@/app/actions/checkout'
 import { useCart } from './CartProvider'
 import { SubmitButton } from './SubmitButton'
 import { useRouter } from 'next/navigation'
 
+type BillingData = {
+  firstName: string
+  lastName: string
+  email: string
+  country: string
+  address: string
+  zip: string
+  paymentMethod: 'credit_card' | 'crypto'
+}
+
+const BILLING_KEY = 'nukem_billing'
+const noopSubscribe = () => () => {}
+
 export function CheckoutPaymentForm() {
   const router = useRouter()
   const { items } = useCart()
-  const [mounted, setMounted] = useState(false)
-  const [billingData, setBillingData] = useState<any>(null)
+  // Saved by the first checkout step. undefined while rendering on the server.
+  const storedBilling = useSyncExternalStore<string | null | undefined>(
+    noopSubscribe,
+    () => sessionStorage.getItem(BILLING_KEY),
+    () => undefined,
+  )
+  const billingData = useMemo<BillingData | null>(() => {
+    if (!storedBilling) return null
+    try {
+      return JSON.parse(storedBilling)
+    } catch (e) {
+      console.error(e)
+      return null
+    }
+  }, [storedBilling])
   
   // Credit Card State
   const [ccNumber, setCcNumber] = useState('')
@@ -18,19 +44,11 @@ export function CheckoutPaymentForm() {
   const [cardType, setCardType] = useState<string | null>(null)
 
   useEffect(() => {
-    const stored = sessionStorage.getItem('nukem_billing')
-    if (stored) {
-      try {
-        setBillingData(JSON.parse(stored))
-      } catch (e) {
-        console.error(e)
-      }
-    } else {
-      // If they skipped the first step, kick them back
+    // If they skipped the first step, kick them back
+    if (storedBilling === null) {
       router.push('/checkout')
     }
-    setMounted(true)
-  }, [router])
+  }, [storedBilling, router])
 
   const handleCcChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, '')
@@ -69,7 +87,7 @@ export function CheckoutPaymentForm() {
     setCcExp(val)
   }
 
-  if (!mounted || !billingData) return null
+  if (!billingData) return null
 
   return (
     <div className="bg-obsidian-light/50 border border-obsidian-border p-8 tactical-border backdrop-blur-md">

@@ -19,6 +19,7 @@ RUN groupadd --system --gid 1001 nodejs && \
 
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
+COPY src/lib/password.ts ./src/lib/password.ts
 RUN npm ci --omit=dev && npx prisma generate
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next

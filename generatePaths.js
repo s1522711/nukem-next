@@ -1,3 +1,5 @@
+// One-off Node (CommonJS) script that generates src/components/WorldMapPaths.tsx.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');
 
 const svgStr = fs.readFileSync('public/world.svg', 'utf8');
