@@ -12,13 +12,14 @@ datasource db {
 }
 
 model User {
-  id       Int      @id @default(autoincrement())
-  username String   @unique
-  password String
-  admin    Boolean  @default(false)
+  id             Int      @id @default(autoincrement())
+  username       String   @unique
+  password       String
+  admin          Boolean  @default(false)
   // Bumped to invalidate every existing login cookie for this user (e.g. on password change).
-  sessionVersion Int @default(0)
-  orders   Order[]
+  sessionVersion Int      @default(0)
+  orders         Order[]
+  reviews        Review[]
 }
 
 model Item {
@@ -32,29 +33,70 @@ model Item {
   flairText           String?
   flairLink           String?
   highYield           Boolean  @default(false)
+  // Hidden from listings; only reachable after entering the Konami code.
+  classified          Boolean  @default(false)
+  reviews             Review[]
 }
 
 model Order {
-  id        Int         @id @default(autoincrement())
-  name      String
-  email     String
-  country   String
-  address   String
-  zip       String
-  last4cc   String
-  userId    Int
-  user      User        @relation(fields: [userId], references: [id])
-  total     Float
-  items     OrderItem[]
-  createdAt DateTime    @default(now())
+  id         Int         @id @default(autoincrement())
+  name       String
+  email      String
+  country    String
+  address    String
+  zip        String
+  last4cc    String
+  userId     Int
+  user       User        @relation(fields: [userId], references: [id])
+  total      Float
+  // Coupon applied at checkout; discount is already subtracted from total.
+  couponCode String?
+  discount   Float       @default(0)
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
 }
 
 model OrderItem {
-  id        Int      @id @default(autoincrement())
-  orderId   Int
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  itemName  String
-  itemCode  String
-  price     Float
-  quantity  Int      @default(1)
+  id       Int    @id @default(autoincrement())
+  orderId  Int
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemName String
+  itemCode String
+  price    Float
+  quantity Int    @default(1)
+}
+
+enum CouponKind {
+  PERCENT // value = percent off the subtotal (1-100)
+  FIXED // value = amount off the subtotal
+  FREE_ITEM // freeItemCode is added to the order at no cost
+}
+
+model Coupon {
+  id           Int        @id @default(autoincrement())
+  code         String     @unique // always stored uppercase
+  description  String?
+  kind         CouponKind
+  value        Float      @default(0)
+  freeItemCode String?
+  active       Boolean    @default(true)
+  maxUses      Int? // null = unlimited
+  uses         Int        @default(0)
+  expiresAt    DateTime?
+  createdAt    DateTime   @default(now())
+}
+
+model Review {
+  id          Int      @id @default(autoincrement())
+  itemId      Int
+  item        Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blastRadius Int // 1-5
+  subtlety    Int // 1-5
+  body        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([itemId, userId])
 }

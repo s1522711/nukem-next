@@ -3,6 +3,7 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import { AdminItemsManager } from '@/components/AdminItemsManager'
 import { AdminUserActions } from '@/components/AdminUserActions'
+import { AdminCouponsManager } from '@/components/AdminCouponsManager'
 
 export default async function AdminDashboard() {
   const session = await getSession()
@@ -20,6 +21,8 @@ export default async function AdminDashboard() {
   })
   
   const items = await prisma.item.findMany()
+
+  const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } })
 
   return (
     <div className="container mx-auto px-4 py-16 max-w-7xl">
@@ -70,6 +73,25 @@ export default async function AdminDashboard() {
           <AdminItemsManager items={items} />
         </section>
 
+        {/* Coupons Section */}
+        <section>
+          <AdminCouponsManager
+            coupons={coupons.map(c => ({
+              id: c.id,
+              code: c.code,
+              description: c.description,
+              kind: c.kind,
+              value: c.value,
+              freeItemCode: c.freeItemCode,
+              active: c.active,
+              maxUses: c.maxUses,
+              uses: c.uses,
+              expiresAt: c.expiresAt?.toISOString() ?? null,
+            }))}
+            items={items.map(i => ({ itemCode: i.itemCode, itemName: i.itemName }))}
+          />
+        </section>
+
         {/* Orders Section */}
         <section>
           <div className="flex items-center gap-3 mb-6">
@@ -110,7 +132,12 @@ export default async function AdminDashboard() {
                         </div>
                       </details>
                     </td>
-                    <td className="px-6 py-4">${o.total.toLocaleString()}</td>
+                    <td className="px-6 py-4">
+                      ${o.total.toLocaleString()}
+                      {o.couponCode && (
+                        <div className="text-[10px] text-green-400 tracking-widest uppercase">{o.couponCode} (-${o.discount.toLocaleString()})</div>
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-slate-400">{o.country}</td>
                   </tr>
                 ))}

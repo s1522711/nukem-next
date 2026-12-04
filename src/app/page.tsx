@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { ProductImage } from '@/components/ProductImage'
+import { PurchaseTicker } from '@/components/PurchaseTicker'
 
 const COLOR_CLASSES = [
   { value: 'bg-blue-500', hex: '#3b82f6' },
@@ -22,7 +23,7 @@ const TEXT_COLOR_CLASSES = [
 ]
 
 export default async function Home() {
-  const items = await prisma.item.findMany()
+  const items = await prisma.item.findMany({ where: { classified: false } })
 
   return (
     <div className="w-full">
@@ -48,6 +49,8 @@ export default async function Home() {
           </a>
         </div>
       </section>
+
+      <PurchaseTicker />
 
       {/* Products Grid */}
       <section id="database" className="py-24 px-4 container mx-auto max-w-7xl relative">

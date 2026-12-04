@@ -4,8 +4,10 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ClearCartEffect } from '@/components/ClearCartEffect'
 import { LaunchButton } from '@/components/LaunchButton'
+import { ShipmentTracker } from '@/components/ShipmentTracker'
+import { getShipmentStatus } from '@/lib/shipment'
 
-export default async function CheckoutConfirmedPage({ searchParams }: { searchParams: { orderId?: string } }) {
+export default async function CheckoutConfirmedPage({ searchParams }: { searchParams: { orderId?: string, new?: string } }) {
   const session = await getSession()
   if (!session) redirect('/login')
 
@@ -33,10 +35,11 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
   })
   
   const highYieldMap = new Map(realItems.map(i => [i.itemCode, i.highYield]))
+  const shipment = getShipmentStatus(order.createdAt, order.country)
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 relative overflow-hidden">
-      <ClearCartEffect />
+      {sp.new === '1' && <ClearCartEffect />}
       {/* Background Watermark */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[150px] md:text-[250px] font-bold text-obsidian-border/20 z-0 select-none tracking-tighter whitespace-nowrap pointer-events-none">
         SECURED
@@ -81,13 +84,19 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
                 <span className="text-slate-500 tracking-widest uppercase text-xs">Tracking_ID</span>
                 <span className="text-cyan-glow font-bold tracking-widest">NUK-ORD-{paddedOrderId}</span>
               </div>
+              {order.couponCode && (
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-obsidian-border pb-4 gap-2">
+                  <span className="text-slate-500 tracking-widest uppercase text-xs">Discount_Protocol</span>
+                  <span className="text-green-400 font-bold tracking-widest">{order.couponCode}{order.discount > 0 && ` // -$${order.discount.toLocaleString()}`}</span>
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-obsidian-border pb-4 gap-2">
                 <span className="text-slate-500 tracking-widest uppercase text-xs">Total_Valuation</span>
                 <span className="text-cyan-glow font-bold tracking-widest">${order.total.toLocaleString()}</span>
               </div>
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                 <span className="text-slate-500 tracking-widest uppercase text-xs">Current_Status</span>
-                <span className="text-green-400 font-bold tracking-widest animate-pulse">PROCESSING_DEPLOYMENT</span>
+                <span className={`font-bold tracking-widest ${shipment.delivered ? 'text-cyan-glow' : 'text-green-400 animate-pulse'}`}>{shipment.current.code}</span>
               </div>
             </div>
 
@@ -112,6 +121,8 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
               })}
             </div>
           </div>
+
+          <ShipmentTracker status={shipment} />
 
           <div className="flex justify-center mt-8">
             <Link 
