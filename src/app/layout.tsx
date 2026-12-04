@@ -9,6 +9,7 @@ import { getDefcon } from '@/lib/defcon'
 import { KonamiCode } from '@/components/KonamiCode'
 import { AchievementToaster } from '@/components/AchievementToaster'
 import { getUnseenAchievements } from '@/lib/achievementStore'
+import { PageTransition, TransitionScanline } from '@/components/PageTransition'
 
 const shareTech = Share_Tech_Mono({ weight: '400', subsets: ['latin'] })
 
@@ -29,7 +30,7 @@ export default async function RootLayout({
     <html lang="en" className="dark">
       <body className={`${shareTech.className} min-h-screen bg-obsidian text-slate-200 antialiased relative overflow-x-hidden`}>
         {/* CRT Scanline Overlay */}
-        <div className="pointer-events-none fixed inset-0 z-50 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,3px_100%] opacity-20"></div>
+        <div style={{ viewTransitionName: 'crt-overlay' }} className="pointer-events-none fixed inset-0 z-50 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,3px_100%] opacity-20"></div>
         {/* Scanning beam animation */}
         <div className="pointer-events-none fixed left-0 top-0 w-full h-[10px] bg-cyan-glow/10 blur-sm z-50 animate-scan"></div>
         
@@ -37,11 +38,12 @@ export default async function RootLayout({
           <div className="relative z-10 flex flex-col min-h-screen">
             <Navbar session={session} defcon={defcon} />
             <main className="flex-grow">
-              {children}
+              <PageTransition>{children}</PageTransition>
             </main>
           </div>
           <SlideOutCart />
           <KonamiCode />
+          <TransitionScanline />
           <AchievementToaster achievements={unseenAchievements} />
         </CartProvider>
       </body>
