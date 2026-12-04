@@ -33,7 +33,7 @@ export async function decrypt(session: string | undefined = '') {
       algorithms: ['HS256'],
     })
     return payload as SessionPayload
-  } catch (error) {
+  } catch {
     return null
   }
 }

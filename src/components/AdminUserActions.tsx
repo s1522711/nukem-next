@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useIsClient } from '@/lib/useIsClient'
 import { createPortal } from 'react-dom'
 import { deleteUser, toggleAdmin, setUserPassword } from '@/app/actions/admin'
 
@@ -8,12 +9,10 @@ export function AdminUserActions({ user }: { user: { id: number, username: strin
   const [confirmAction, setConfirmAction] = useState<'promote' | 'demote' | 'purge' | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsClient()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [passwordFormKey, setPasswordFormKey] = useState(0)
-
-  useEffect(() => setMounted(true), [])
 
   const handleToggleClick = () => {
     setConfirmAction(user.admin ? 'demote' : 'promote')

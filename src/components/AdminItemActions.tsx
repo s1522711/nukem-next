@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useIsClient } from '@/lib/useIsClient'
 import { createPortal } from 'react-dom'
 import { deleteItem } from '@/app/actions/admin'
 
@@ -8,9 +9,7 @@ export function AdminItemActions({ item }: { item: { id: number, itemName: strin
   const [confirmAction, setConfirmAction] = useState<'purge' | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => setMounted(true), [])
+  const mounted = useIsClient()
 
   const handleDeleteClick = () => {
     setConfirmAction('purge')

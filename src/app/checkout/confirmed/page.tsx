@@ -102,7 +102,7 @@ export default async function CheckoutConfirmedPage({ searchParams }: { searchPa
                   <div key={item.id} className="bg-obsidian-light/50 border border-obsidian-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex flex-col">
                       <span className="text-slate-200 font-bold uppercase tracking-wider">{item.quantity}x {item.itemName}</span>
-                      <span className="text-cyan-glow/70 font-mono text-xs">ID: {item.itemCode} // ${(item.price * item.quantity).toLocaleString()}</span>
+                      <span className="text-cyan-glow/70 font-mono text-xs">ID: {item.itemCode} {'//'} ${(item.price * item.quantity).toLocaleString()}</span>
                     </div>
                     {isHighYield && (
                       <LaunchButton href={`/checkout/launch?orderId=${order.id}&itemCode=${item.itemCode}`} />

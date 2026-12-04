@@ -22,6 +22,16 @@ const TEXT_COLOR_CLASSES = [
   { value: 'text-red-500', hex: '#ef4444' },
 ]
 
+// Fisher-Yates shuffle, then take the first n. Runs once per request on the server.
+function pickRandom<T>(items: T[], n: number): T[] {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy.slice(0, n)
+}
+
 export default async function ProductPage({ searchParams }: { searchParams: { itemCode?: string } }) {
   const sp = await searchParams
   const itemCode = sp.itemCode
@@ -45,8 +55,7 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
     },
   })
   
-  const shuffled = allItems.sort(() => 0.5 - Math.random())
-  const suggestedItems = shuffled.slice(0, 3)
+  const suggestedItems = pickRandom(allItems, 3)
 
   return (
     <div className="container mx-auto px-4 py-16 max-w-7xl animate-fade-in relative overflow-hidden md:overflow-visible">

@@ -1,14 +1,10 @@
 import { PrismaClient } from '@prisma/client'
-import crypto from 'crypto'
+import { hashPassword } from '../src/lib/password'
 
 const prisma = new PrismaClient()
 
-function computeSha256Hash(rawData: string) {
-  return crypto.createHash('sha256').update(rawData).digest('hex')
-}
-
 async function main() {
-  const adminPassword = computeSha256Hash('admin123')
+  const adminPassword = await hashPassword('admin123')
   await prisma.user.upsert({
     where: { username: 'admin' },
     update: {},
@@ -19,7 +15,7 @@ async function main() {
     },
   })
 
-  const userPassword = computeSha256Hash('user123')
+  const userPassword = await hashPassword('user123')
   await prisma.user.upsert({
     where: { username: 'user' },
     update: {},

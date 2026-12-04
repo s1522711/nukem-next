@@ -39,7 +39,6 @@ const TEXT_COLOR_CLASSES = [
 
 export function AdminItemsManager({ items }: { items: Item[] }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
 
   // Flair Preview States
@@ -48,18 +47,13 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
   const [flairTextColorClass, setFlairTextColorClass] = useState('text-white')
 
   const handleSubmit = async (formData: FormData) => {
-    setIsSubmitting(true)
-    try {
-      await addItem(formData)
-      setIsModalOpen(false)
-      // Reset form states
-      setSelectedFileName(null)
-      setFlairText('')
-      setFlairColorClass('bg-blue-500')
-      setFlairTextColorClass('text-white')
-    } finally {
-      setIsSubmitting(false)
-    }
+    await addItem(formData)
+    setIsModalOpen(false)
+    // Reset form states
+    setSelectedFileName(null)
+    setFlairText('')
+    setFlairColorClass('bg-blue-500')
+    setFlairTextColorClass('text-white')
   }
 
   return (

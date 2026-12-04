@@ -16,7 +16,7 @@ export async function processCheckout(formData: FormData) {
   let cartItems: { itemCode: string, quantity: number }[] = []
   try {
     cartItems = JSON.parse(cartItemsStr)
-  } catch (e) {
+  } catch {
     redirect(`/checkout?error=Invalid+cart+data`)
   }
 
