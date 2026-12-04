@@ -5,6 +5,7 @@ import { AddToCartButton } from '@/components/AddToCartButton'
 import { ProductImage } from '@/components/ProductImage'
 import { hasClassifiedClearance } from '@/lib/classified'
 import { ProductReviews } from '@/components/ProductReviews'
+import { PageTransition } from '@/components/PageTransition'
 
 const COLOR_CLASSES = [
   { value: 'bg-blue-500', hex: '#3b82f6' },
@@ -67,6 +68,7 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
   const suggestedItems = pickRandom(allItems, 3)
 
   return (
+    <PageTransition transitionKey={item.itemCode}>
     <div className="container mx-auto px-4 py-16 max-w-7xl animate-fade-in relative overflow-hidden md:overflow-visible">
       <div className="absolute top-0 right-10 text-[100px] md:text-[200px] font-bold text-obsidian-border/30 z-0 select-none tracking-tighter">
         {item.itemCode}
@@ -197,5 +199,6 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
         </div>
       </div>
     </div>
+    </PageTransition>
   )
 }

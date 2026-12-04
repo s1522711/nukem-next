@@ -19,7 +19,7 @@ export function Navbar({ session, defcon }: { session: SessionPayload | null; de
   }
 
   return (
-    <header className={`sticky top-0 z-40 w-full bg-obsidian-light/95 border-b-2 ${defcon.level === 1 ? 'border-crimson shadow-[0_4px_20px_rgba(255,42,42,0.25)]' : 'border-cyan-glow/30 shadow-[0_4px_20px_rgba(0,240,255,0.1)]'}`}>
+    <header style={{ viewTransitionName: 'site-header' }} className={`sticky top-0 z-40 w-full bg-obsidian-light/95 border-b-2 ${defcon.level === 1 ? 'border-crimson shadow-[0_4px_20px_rgba(255,42,42,0.25)]' : 'border-cyan-glow/30 shadow-[0_4px_20px_rgba(0,240,255,0.1)]'}`}>
       {defcon.level === 1 && (
         <div className="bg-crimson text-obsidian text-center text-[10px] font-bold tracking-[0.4em] uppercase py-0.5 animate-pulse-fast">
           Maximum readiness {'//'} Demand exceeds containment
