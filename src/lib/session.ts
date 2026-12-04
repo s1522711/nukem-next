@@ -1,5 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
+import { cache } from 'react'
+import { prisma } from '@/lib/prisma'
 
 function getKey() {
   const secretKey = process.env.SESSION_SECRET
@@ -12,14 +14,21 @@ function getKey() {
   return new TextEncoder().encode(secretKey)
 }
 
+// What is stored in the signed cookie. Only identifies the user and which
+// "generation" of login it belongs to; everything else is read from the database.
+type CookiePayload = {
+  userId: number
+  sessionVersion?: number // missing in cookies issued before session versioning
+  expiresAt: Date
+}
+
 export type SessionPayload = {
   userId: number
   username: string
   admin: boolean
-  expiresAt: Date
 }
 
-export async function encrypt(payload: SessionPayload) {
+async function encrypt(payload: CookiePayload) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -27,20 +36,20 @@ export async function encrypt(payload: SessionPayload) {
     .sign(getKey())
 }
 
-export async function decrypt(session: string | undefined = '') {
+async function decrypt(session: string | undefined = '') {
   try {
     const { payload } = await jwtVerify(session, getKey(), {
       algorithms: ['HS256'],
     })
-    return payload as SessionPayload
+    return payload as CookiePayload
   } catch {
     return null
   }
 }
 
-export async function createSession(userId: number, username: string, admin: boolean) {
+export async function createSession(user: { id: number; sessionVersion: number }) {
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-  const session = await encrypt({ userId, username, admin, expiresAt })
+  const session = await encrypt({ userId: user.id, sessionVersion: user.sessionVersion, expiresAt })
 
   const cookieStore = await cookies()
   cookieStore.set('session', session, {
@@ -57,9 +66,19 @@ export async function deleteSession() {
   cookieStore.delete('session')
 }
 
-export async function getSession() {
+// Verifies the cookie and checks it against the database, so deleted users,
+// demoted admins and sessions revoked by a password change take effect at once.
+// cache() dedupes the lookup within a single request (layout + page).
+export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const cookieStore = await cookies()
-  const session = cookieStore.get('session')?.value
-  if (!session) return null
-  return await decrypt(session)
-}
+  const payload = await decrypt(cookieStore.get('session')?.value)
+  if (!payload) return null
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { id: true, username: true, admin: true, sessionVersion: true },
+  })
+  if (!user || user.sessionVersion !== (payload.sessionVersion ?? 0)) return null
+
+  return { userId: user.id, username: user.username, admin: user.admin }
+})

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
+import { ProductImage } from '@/components/ProductImage'
 
 const COLOR_CLASSES = [
   { value: 'bg-blue-500', hex: '#3b82f6' },
@@ -67,8 +68,8 @@ export default async function Home() {
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-glow/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
 
               <div className="relative h-64 w-full overflow-hidden bg-obsidian-border/50 p-1 border-b border-obsidian-border">
-                <img 
-                  src={item.imageLocation || ''} 
+                <ProductImage
+                  src={item.imageLocation}
                   alt={item.itemName}
                   className="w-full h-full object-cover mix-blend-luminosity opacity-70 group-hover:mix-blend-normal group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
                 />

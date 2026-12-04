@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { addItem } from '@/app/actions/admin'
 import { AdminItemActions } from './AdminItemActions'
 import { SubmitButton } from './SubmitButton'
+import { validateImageFile } from '@/lib/uploads'
 
 type Item = {
   id: number
@@ -40,6 +41,7 @@ const TEXT_COLOR_CLASSES = [
 export function AdminItemsManager({ items }: { items: Item[] }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
 
   // Flair Preview States
   const [flairText, setFlairText] = useState('')
@@ -47,7 +49,13 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
   const [flairTextColorClass, setFlairTextColorClass] = useState('text-white')
 
   const handleSubmit = async (formData: FormData) => {
-    await addItem(formData)
+    setFormError(null)
+    const result = await addItem(formData)
+    if (result.error) {
+      setFormError(result.error)
+      setSelectedFileName(null) // the form resets after submitting, clearing the file input
+      return
+    }
     setIsModalOpen(false)
     // Reset form states
     setSelectedFileName(null)
@@ -64,7 +72,7 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
           <h2 className="text-xl font-bold text-slate-200 tracking-widest uppercase">Asset Database</h2>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => { setFormError(null); setIsModalOpen(true) }}
           className="tactical-border-sm bg-cyan-glow/10 border border-cyan-glow text-cyan-glow font-bold uppercase tracking-[0.2em] px-6 py-2 hover:bg-cyan-glow hover:text-obsidian hover:box-shadow-cyan transition-all text-[10px]"
         >
           Add Asset
@@ -140,6 +148,11 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
               </div>
 
               <form action={handleSubmit} className="flex flex-col flex-1">
+                {formError && (
+                  <div className="mb-6 p-4 bg-crimson-dim border border-crimson text-crimson font-mono text-sm uppercase tracking-wider" aria-live="polite">
+                    [ERROR] {formError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 flex-1">
 
                   {/* Left Column: Core Designation */}
@@ -169,7 +182,18 @@ export function AdminItemsManager({ items }: { items: Item[] }) {
                       <div className="flex-1 flex flex-col">
                         <label className="block text-[10px] font-bold text-cyan-glow/70 mb-2 uppercase tracking-widest">Visual_Schematic_Upload</label>
                         <div className={`relative border border-dashed border-cyan-glow/30 p-4 bg-obsidian flex-1 flex items-center justify-center hover:bg-cyan-glow/5 transition-colors cursor-pointer min-h-[80px] mb-4 ${selectedFileName ? 'bg-cyan-glow/10 border-cyan-glow' : ''}`}>
-                          <input name="imageFile" type="file" accept="image/*" onChange={(e) => setSelectedFileName(e.target.files?.[0]?.name || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                          <input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            const error = file ? validateImageFile(file) : null
+                            if (error) {
+                              e.target.value = ''
+                              setSelectedFileName(null)
+                              setFormError(error)
+                              return
+                            }
+                            setFormError(null)
+                            setSelectedFileName(file?.name || null)
+                          }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
                           <div className="text-cyan-glow font-mono text-xs uppercase tracking-widest pointer-events-none text-center truncate px-4">
                             {selectedFileName ? `[ ${selectedFileName} ]` : '[ CLICK_OR_DRAG_FILE_HERE ]'}
                           </div>

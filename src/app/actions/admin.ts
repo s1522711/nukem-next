@@ -1,8 +1,9 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { getSession } from '@/lib/session'
+import { createSession, getSession } from '@/lib/session'
 import { hashPassword, validateNewPassword } from '@/lib/password'
+import { validateImageFile } from '@/lib/uploads'
 import { revalidatePath } from 'next/cache'
 import { writeFile, mkdir, unlink } from 'fs/promises'
 import { join } from 'path'
@@ -18,10 +19,10 @@ async function checkAdmin() {
   if (!session || !session.admin) {
     throw new Error('Unauthorized')
   }
+  return session
 }
 
 export async function deleteUser(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   await checkAdmin()
   const userId = parseInt(formData.get('userId') as string, 10)
   
@@ -34,7 +35,6 @@ export async function deleteUser(formData: FormData) {
 }
 
 export async function toggleAdmin(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   await checkAdmin()
   const userId = parseInt(formData.get('userId') as string, 10)
   const currentAdmin = formData.get('currentAdmin') === 'true'
@@ -49,8 +49,7 @@ export async function toggleAdmin(formData: FormData) {
 }
 
 export async function setUserPassword(formData: FormData): Promise<{ error?: string }> {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
-  await checkAdmin()
+  const session = await checkAdmin()
   const userId = parseInt(formData.get('userId') as string, 10)
   const newPassword = formData.get('newPassword') as string
   const confirmPassword = formData.get('confirmPassword') as string
@@ -63,19 +62,25 @@ export async function setUserPassword(formData: FormData): Promise<{ error?: str
     return { error: validationError }
   }
 
-  const result = await prisma.user.updateMany({
-    where: { id: userId },
-    data: { password: await hashPassword(newPassword) },
-  })
-  if (result.count === 0) {
+  const existing = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } })
+  if (!existing) {
     return { error: 'User not found' }
+  }
+
+  // Bumping sessionVersion signs the user out everywhere.
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { password: await hashPassword(newPassword), sessionVersion: { increment: 1 } },
+  })
+  // An admin resetting their own password keeps this browser signed in.
+  if (updated.id === session.userId) {
+    await createSession(updated)
   }
 
   return {}
 }
 
 export async function deleteItem(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   await checkAdmin()
   const itemId = parseInt(formData.get('itemId') as string, 10)
   
@@ -101,8 +106,7 @@ export async function deleteItem(formData: FormData) {
   }
 }
 
-export async function addItem(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
+export async function addItem(formData: FormData): Promise<{ error?: string }> {
   await checkAdmin()
   
   const itemCode = formData.get('itemCode') as string
@@ -115,9 +119,21 @@ export async function addItem(formData: FormData) {
   const imageFile = formData.get('imageFile') as File
   const highYield = formData.get('highYield') === 'true'
 
+  if (!itemCode || !itemName || isNaN(price) || price < 0) {
+    return { error: 'Asset ID, name and a valid price are required' }
+  }
+  if (await prisma.item.findUnique({ where: { itemCode }, select: { id: true } })) {
+    return { error: 'An asset with that ID already exists' }
+  }
+
   let imageLocation = '/img/index/tsar-bobma.webp'
 
   if (imageFile && imageFile.size > 0) {
+    const imageError = validateImageFile(imageFile)
+    if (imageError) {
+      return { error: imageError }
+    }
+
     const fileName = `${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, '')}`
 
     if (useBlob) {
@@ -134,20 +150,19 @@ export async function addItem(formData: FormData) {
     }
   }
   
-  if (itemCode && itemName && !isNaN(price)) {
-    await prisma.item.create({
-      data: {
-        itemCode,
-        itemName,
-        price,
-        imageLocation,
-        flairText: flairText || null,
-        flairColorClass: flairColorClass || null,
-        flairTextColorClass: flairTextColorClass || null,
-        flairLink: flairLink || null,
-        highYield
-      }
-    })
-    revalidatePath('/admin')
-  }
+  await prisma.item.create({
+    data: {
+      itemCode,
+      itemName,
+      price,
+      imageLocation,
+      flairText: flairText || null,
+      flairColorClass: flairColorClass || null,
+      flairTextColorClass: flairTextColorClass || null,
+      flairLink: flairLink || null,
+      highYield
+    }
+  })
+  revalidatePath('/admin')
+  return {}
 }

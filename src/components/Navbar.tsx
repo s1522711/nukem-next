@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { logout } from '@/app/actions/auth'
-import { SessionPayload } from '@/lib/session'
+import type { SessionPayload } from '@/lib/session'
 import { useCart } from './CartProvider'
 import { usePathname } from 'next/navigation'
 

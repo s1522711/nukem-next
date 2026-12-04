@@ -61,7 +61,7 @@ export default async function UserCpPage() {
               <thead className="text-xs uppercase text-cyan-glow border-b border-cyan-glow/30">
                 <tr>
                   <th className="px-4 py-3">Tx_ID</th>
-                  <th className="px-4 py-3">Asset Designation</th>
+                  <th className="px-4 py-3">Assets</th>
                   <th className="px-4 py-3">Value</th>
                   <th className="px-4 py-3">Timestamp</th>
                   <th className="px-4 py-3">Intel</th>
@@ -71,8 +71,15 @@ export default async function UserCpPage() {
                 {user.orders.map(order => (
                   <tr key={order.id} className="hover:bg-cyan-glow/5 transition-colors group">
                     <td className="px-4 py-4 text-cyan-glow/50">#{order.id}</td>
-                    <td className="px-4 py-4 font-bold group-hover:text-cyan-glow transition-colors truncate max-w-[150px]" title={order.items.map(i => `${i.quantity}x ${i.itemName}`).join(', ')}>
-                      {order.items.length} items
+                    <td className="px-4 py-4">
+                      <ul className="space-y-1">
+                        {order.items.map(i => (
+                          <li key={i.id} className="flex items-baseline gap-2">
+                            <span className="text-cyan-glow/70">{i.quantity}x</span>
+                            <span className="font-bold group-hover:text-cyan-glow transition-colors">{i.itemName}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </td>
                     <td className="px-4 py-4">${order.total.toLocaleString()}</td>
                     <td className="px-4 py-4 text-slate-500">{order.createdAt.toLocaleDateString()}</td>

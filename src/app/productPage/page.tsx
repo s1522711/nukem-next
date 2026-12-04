@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AddToCartButton } from '@/components/AddToCartButton'
+import { ProductImage } from '@/components/ProductImage'
 
 const COLOR_CLASSES = [
   { value: 'bg-blue-500', hex: '#3b82f6' },
@@ -64,14 +65,14 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 mb-24 relative z-10">
-        <div className="relative overflow-hidden bg-obsidian-border/50 p-2 border border-cyan-glow/30 tactical-border box-shadow-cyan">
+        <div className="relative overflow-hidden bg-obsidian-border/50 p-2 border border-cyan-glow/30 tactical-border box-shadow-cyan min-h-80">
           <div className="absolute inset-0 bg-cyan-glow/10 mix-blend-overlay z-10 pointer-events-none"></div>
           <div className="absolute top-0 left-0 w-full h-[10px] bg-cyan-glow/20 blur-md animate-scan z-20 pointer-events-none"></div>
 
-          <img 
-            src={item.imageLocation || ''} 
-            alt={item.itemName} 
-            className="w-full h-full object-cover mix-blend-luminosity hover:mix-blend-normal transition-all duration-700 filter contrast-125" 
+          <ProductImage
+            src={item.imageLocation}
+            alt={item.itemName}
+            className="w-full h-full object-cover mix-blend-luminosity hover:mix-blend-normal transition-all duration-700 filter contrast-125"
           />
           
           <div className="absolute bottom-4 left-4 z-20">
@@ -150,8 +151,8 @@ export default async function ProductPage({ searchParams }: { searchParams: { it
           {suggestedItems.map((suggested) => (
             <div key={suggested.id} className="group bg-obsidian-light/50 border border-obsidian-border overflow-hidden hover:border-cyan-glow/50 transition-all duration-300 tactical-border-sm hover:box-shadow-cyan relative">
               <div className="relative h-48 w-full overflow-hidden bg-obsidian-border/50 p-1 border-b border-obsidian-border">
-                <img 
-                  src={suggested.imageLocation || ''} 
+                <ProductImage
+                  src={suggested.imageLocation}
                   alt={suggested.itemName}
                   className="w-full h-full object-cover mix-blend-luminosity opacity-70 group-hover:mix-blend-normal group-hover:opacity-100 transition-all duration-500"
                 />

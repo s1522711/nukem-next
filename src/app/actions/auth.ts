@@ -6,7 +6,6 @@ import { hashPassword, needsRehash, validateNewPassword, verifyPassword, type Pa
 import { redirect } from 'next/navigation'
 
 export async function login(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   const username = formData.get('username') as string
   const password = formData.get('password') as string
 
@@ -28,12 +27,11 @@ export async function login(formData: FormData) {
     })
   }
 
-  await createSession(user.id, user.username, user.admin)
+  await createSession(user)
   redirect('/')
 }
 
 export async function register(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   const username = formData.get('username') as string
   const password = formData.get('password') as string
   const confirmPassword = formData.get('confirm-password') as string
@@ -76,18 +74,16 @@ export async function register(formData: FormData) {
     },
   })
 
-  await createSession(user.id, user.username, user.admin)
+  await createSession(user)
   redirect('/')
 }
 
 export async function logout() {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   await deleteSession()
   redirect('/')
 }
 
 export async function changePassword(_prev: PasswordFormState, formData: FormData): Promise<PasswordFormState> {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   const session = await getSession()
   if (!session) {
     redirect('/login')
@@ -110,10 +106,13 @@ export async function changePassword(_prev: PasswordFormState, formData: FormDat
     return { error: 'Current password is incorrect' }
   }
 
-  await prisma.user.update({
+  // Bumping sessionVersion logs out every other device; then re-issue this
+  // browser's cookie so the user who just changed it stays signed in.
+  const updated = await prisma.user.update({
     where: { id: user.id },
-    data: { password: await hashPassword(newPassword) },
+    data: { password: await hashPassword(newPassword), sessionVersion: { increment: 1 } },
   })
+  await createSession(updated)
 
-  return { success: 'Password updated' }
+  return { success: 'Password updated. Other devices have been signed out.' }
 }

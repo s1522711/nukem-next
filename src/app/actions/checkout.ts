@@ -5,7 +5,6 @@ import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 
 export async function processCheckout(formData: FormData) {
-  await new Promise<void>(resolve => setTimeout(resolve, 800))
   const session = await getSession()
   const cartItemsStr = formData.get('cartItems') as string
 
@@ -20,8 +19,22 @@ export async function processCheckout(formData: FormData) {
     redirect(`/checkout?error=Invalid+cart+data`)
   }
 
-  if (!cartItems || cartItems.length === 0) {
+  if (!Array.isArray(cartItems) || cartItems.length === 0) {
     redirect(`/checkout?error=Cart+is+empty`)
+  }
+
+  // Quantities come from the browser: only allow whole numbers in a sane range,
+  // otherwise negative or fractional quantities could lower the order total.
+  const MAX_QUANTITY = 99
+  const validCart = cartItems.every(
+    (ci) =>
+      typeof ci?.itemCode === 'string' &&
+      Number.isInteger(ci.quantity) &&
+      ci.quantity >= 1 &&
+      ci.quantity <= MAX_QUANTITY,
+  )
+  if (!validCart) {
+    redirect(`/checkout?error=Invalid+item+quantity`)
   }
 
   const firstName = formData.get('firstName') as string
