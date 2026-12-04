@@ -2,6 +2,7 @@
 
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
+import { hashPassword, validateNewPassword } from '@/lib/password'
 import { revalidatePath } from 'next/cache'
 import { writeFile, mkdir, unlink } from 'fs/promises'
 import { join } from 'path'
@@ -45,6 +46,32 @@ export async function toggleAdmin(formData: FormData) {
     })
     revalidatePath('/admin')
   }
+}
+
+export async function setUserPassword(formData: FormData): Promise<{ error?: string }> {
+  await new Promise<void>(resolve => setTimeout(resolve, 800))
+  await checkAdmin()
+  const userId = parseInt(formData.get('userId') as string, 10)
+  const newPassword = formData.get('newPassword') as string
+  const confirmPassword = formData.get('confirmPassword') as string
+
+  if (!userId) {
+    return { error: 'Invalid user' }
+  }
+  const validationError = validateNewPassword(newPassword, confirmPassword)
+  if (validationError) {
+    return { error: validationError }
+  }
+
+  const result = await prisma.user.updateMany({
+    where: { id: userId },
+    data: { password: hashPassword(newPassword) },
+  })
+  if (result.count === 0) {
+    return { error: 'User not found' }
+  }
+
+  return {}
 }
 
 export async function deleteItem(formData: FormData) {

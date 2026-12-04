@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { ChangePasswordForm } from '@/components/ChangePasswordForm'
 
 export default async function UserCpPage() {
   const session = await getSession()
@@ -42,6 +43,11 @@ export default async function UserCpPage() {
             </span>
           </p>
         </div>
+      </div>
+
+      <div className="bg-obsidian-light/50 border border-obsidian-border p-8 tactical-border mb-12 backdrop-blur-md">
+        <h2 className="text-xl font-bold text-slate-200 mb-6 uppercase tracking-widest border-b border-cyan-glow/20 pb-2">Security Credentials</h2>
+        <ChangePasswordForm />
       </div>
 
       <div className="bg-obsidian-light/50 border border-obsidian-border p-8 tactical-border backdrop-blur-md">

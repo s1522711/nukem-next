@@ -1,13 +1,9 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { createSession, deleteSession } from '@/lib/session'
-import crypto from 'crypto'
+import { createSession, deleteSession, getSession } from '@/lib/session'
+import { hashPassword, validateNewPassword, type PasswordFormState } from '@/lib/password'
 import { redirect } from 'next/navigation'
-
-function computeSha256Hash(rawData: string) {
-  return crypto.createHash('sha256').update(rawData).digest('hex')
-}
 
 export async function login(formData: FormData) {
   await new Promise<void>(resolve => setTimeout(resolve, 800))
@@ -18,7 +14,7 @@ export async function login(formData: FormData) {
     redirect('/login?error=Username+and+password+are+required')
   }
 
-  const hashedPassword = computeSha256Hash(password)
+  const hashedPassword = hashPassword(password)
 
   const user = await prisma.user.findFirst({
     where: {
@@ -70,7 +66,7 @@ export async function register(formData: FormData) {
     redirect('/register?error=Username+already+exists')
   }
 
-  const hashedPassword = computeSha256Hash(password)
+  const hashedPassword = hashPassword(password)
 
   const user = await prisma.user.create({
     data: {
@@ -87,4 +83,36 @@ export async function logout() {
   await new Promise<void>(resolve => setTimeout(resolve, 800))
   await deleteSession()
   redirect('/')
+}
+
+export async function changePassword(_prev: PasswordFormState, formData: FormData): Promise<PasswordFormState> {
+  await new Promise<void>(resolve => setTimeout(resolve, 800))
+  const session = await getSession()
+  if (!session) {
+    redirect('/login')
+  }
+
+  const currentPassword = formData.get('currentPassword') as string
+  const newPassword = formData.get('newPassword') as string
+  const confirmPassword = formData.get('confirmPassword') as string
+
+  if (!currentPassword) {
+    return { error: 'Current password is required' }
+  }
+  const validationError = validateNewPassword(newPassword, confirmPassword)
+  if (validationError) {
+    return { error: validationError }
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: session.userId } })
+  if (!user || user.password !== hashPassword(currentPassword)) {
+    return { error: 'Current password is incorrect' }
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password: hashPassword(newPassword) },
+  })
+
+  return { success: 'Password updated' }
 }
