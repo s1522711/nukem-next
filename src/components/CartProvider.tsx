@@ -29,6 +29,8 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 // The cart lives in localStorage and is read through useSyncExternalStore,
 // so it renders empty on the server and stays in sync across browser tabs.
 const CART_KEY = 'nukem-cart'
+// Must match MAX_QUANTITY in the checkout server action.
+export const MAX_QUANTITY = 99
 const EMPTY_CART: CartItem[] = []
 let cartCache: { raw: string | null; items: CartItem[] } = { raw: null, items: EMPTY_CART }
 const cartListeners = new Set<() => void>()
@@ -76,7 +78,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existing) {
         return prev.map((i) =>
           i.itemCode === newItem.itemCode
-            ? { ...i, quantity: i.quantity + newItem.quantity }
+            ? { ...i, quantity: Math.min(i.quantity + newItem.quantity, MAX_QUANTITY) }
             : i
         )
       }
@@ -95,7 +97,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return
     }
     setCart((prev) =>
-      prev.map((i) => (i.itemCode === itemCode ? { ...i, quantity } : i))
+      prev.map((i) => (i.itemCode === itemCode ? { ...i, quantity: Math.min(quantity, MAX_QUANTITY) } : i))
     )
   }, [removeFromCart])
 

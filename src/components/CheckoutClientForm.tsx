@@ -149,7 +149,6 @@ export function CheckoutClientForm() {
 
     sessionStorage.setItem('nukem_billing', JSON.stringify(billingData))
 
-    await new Promise(r => setTimeout(r, 600))
     router.push('/checkout/payment')
   }
 

@@ -16,6 +16,8 @@ model User {
   username String   @unique
   password String
   admin    Boolean  @default(false)
+  // Bumped to invalidate every existing login cookie for this user (e.g. on password change).
+  sessionVersion Int @default(0)
   orders   Order[]
 }
 
