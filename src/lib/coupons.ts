@@ -1,5 +1,6 @@
 import type { Coupon, Item, Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { couponDiscount } from '@/lib/pricing'
 
 export const COUPON_CODE_PATTERN = /^[A-Z0-9_-]{3,20}$/
 
@@ -10,10 +11,6 @@ export function normalizeCouponCode(code: string) {
 export type CouponResult =
   | { ok: true; coupon: Coupon; discount: number; freeItem: Item | null; label: string }
   | { ok: false; error: string }
-
-function roundCents(n: number) {
-  return Math.round(n * 100) / 100
-}
 
 // Checks a coupon against a cart subtotal (before shipping). Does not use it up.
 export async function evaluateCoupon(
@@ -31,11 +28,11 @@ export async function evaluateCoupon(
 
   switch (coupon.kind) {
     case 'PERCENT': {
-      const discount = roundCents((subtotal * coupon.value) / 100)
+      const discount = couponDiscount('PERCENT', coupon.value, subtotal)
       return { ok: true, coupon, discount, freeItem: null, label: `${coupon.value}% off` }
     }
     case 'FIXED': {
-      const discount = roundCents(Math.min(coupon.value, subtotal))
+      const discount = couponDiscount('FIXED', coupon.value, subtotal)
       return { ok: true, coupon, discount, freeItem: null, label: `$${coupon.value.toLocaleString()} off` }
     }
     case 'FREE_ITEM': {

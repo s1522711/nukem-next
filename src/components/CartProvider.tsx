@@ -1,6 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useState, useSyncExternalStore } from 'react'
+import { MAX_QUANTITY, cartSubtotal, orderTotal, shippingFeeFor } from '@/lib/pricing'
 
 export type CartItem = {
   itemCode: string
@@ -29,8 +30,6 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 // The cart lives in localStorage and is read through useSyncExternalStore,
 // so it renders empty on the server and stays in sync across browser tabs.
 const CART_KEY = 'nukem-cart'
-// Must match MAX_QUANTITY in the checkout server action.
-export const MAX_QUANTITY = 99
 const EMPTY_CART: CartItem[] = []
 let cartCache: { raw: string | null; items: CartItem[] } = { raw: null, items: EMPTY_CART }
 const cartListeners = new Set<() => void>()
@@ -106,9 +105,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const totalItems = items.reduce((acc, i) => acc + i.quantity, 0)
-  const subtotal = items.reduce((acc, i) => acc + i.price * i.quantity, 0)
-  const shippingFee = items.length > 0 ? 100 : 0
-  const totalPrice = subtotal + shippingFee
+  const subtotal = cartSubtotal(items)
+  const shippingFee = shippingFeeFor(items.length)
+  const totalPrice = orderTotal(subtotal, 0, shippingFee)
 
   return (
     <CartContext.Provider

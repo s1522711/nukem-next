@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { CouponField, type AppliedCoupon } from './CouponField'
+import { orderTotal } from '@/lib/pricing'
 import { TwoKeyLaunch } from './TwoKeyLaunch'
 import { processCheckout } from '@/app/actions/checkout'
 import { useCart } from './CartProvider'
@@ -27,7 +28,7 @@ export function CheckoutPaymentForm({ highYieldCodes }: { highYieldCodes: string
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null)
   const [keysArmed, setKeysArmed] = useState(false)
   const needsTwoKeys = items.some(i => highYieldCodes.includes(i.itemCode))
-  const estimatedTotal = subtotal - (coupon?.discount ?? 0) + shippingFee
+  const estimatedTotal = orderTotal(subtotal, coupon?.discount ?? 0, shippingFee)
   // Saved by the first checkout step. undefined while rendering on the server.
   const storedBilling = useSyncExternalStore<string | null | undefined>(
     noopSubscribe,
