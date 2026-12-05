@@ -35,6 +35,7 @@ Live: <https://nukem-next.vercel.app>
 | Auth | JWT session cookies signed with [`jose`](https://github.com/panva/jose), salted scrypt password hashes |
 | Images | Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise `public/img/products` |
 | Analytics | Vercel Analytics |
+| Tests | [Vitest](https://vitest.dev) unit tests for pricing and coupons |
 
 ### Project layout
 
@@ -106,6 +107,7 @@ Commit the new folder under `prisma/migrations/`. Deployments apply it with
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests |
 | `npx prisma db seed` | Load default users and products |
 | `npx prisma studio` | Browse the database in a web UI |
 
