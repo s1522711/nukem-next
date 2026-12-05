@@ -7,6 +7,7 @@ import { evaluateCoupon, redeemCoupon } from '@/lib/coupons'
 import { hasClassifiedClearance } from '@/lib/classified'
 import { syncAchievements } from '@/lib/achievementStore'
 import { revalidatePath } from 'next/cache'
+import { cartSubtotal, isValidCartLine, orderTotal } from '@/lib/pricing'
 
 // Lets the payment page preview a coupon. The real check happens again in processCheckout.
 export async function previewCoupon(code: string, subtotal: number): Promise<{ error?: string; label?: string; discount?: number; freeItemName?: string }> {
@@ -38,14 +39,7 @@ export async function processCheckout(formData: FormData) {
 
   // Quantities come from the browser: only allow whole numbers in a sane range,
   // otherwise negative or fractional quantities could lower the order total.
-  const MAX_QUANTITY = 99
-  const validCart = cartItems.every(
-    (ci) =>
-      typeof ci?.itemCode === 'string' &&
-      Number.isInteger(ci.quantity) &&
-      ci.quantity >= 1 &&
-      ci.quantity <= MAX_QUANTITY,
-  )
+  const validCart = cartItems.every(isValidCartLine)
   if (!validCart) {
     redirect(`/checkout?error=Invalid+item+quantity`)
   }
@@ -85,7 +79,6 @@ export async function processCheckout(formData: FormData) {
   }
 
   // Fetch real items to calculate total and prevent client spoofing
-  let subtotal = 0
   let needsTwoKeys = false
   let needsClearance = false
   const orderItemsData: { itemCode: string; itemName: string; price: number; quantity: number }[] = []
@@ -95,7 +88,6 @@ export async function processCheckout(formData: FormData) {
     if (!item) {
       redirect(`/checkout?error=Item+not+found`)
     }
-    subtotal += item.price * ci.quantity
     needsTwoKeys ||= item.highYield
     needsClearance ||= item.classified
     orderItemsData.push({
@@ -105,6 +97,8 @@ export async function processCheckout(formData: FormData) {
       quantity: ci.quantity
     })
   }
+
+  const subtotal = cartSubtotal(orderItemsData)
 
   if (needsClearance && !(await hasClassifiedClearance())) {
     redirect(`/checkout?error=Item+not+found`)
@@ -133,7 +127,7 @@ export async function processCheckout(formData: FormData) {
       }
     }
 
-    const total = subtotal - discount + SHIPPING_FEE
+    const total = orderTotal(subtotal, discount)
     const order = await tx.order.create({
       data: {
         name: `${firstName} ${lastName}`,
@@ -165,8 +159,6 @@ export async function processCheckout(formData: FormData) {
   // `new=1` tells the confirmation page to clear the cart (it is also used to view old orders).
   redirect(`/checkout/confirmed?orderId=${outcome.orderId}&new=1`)
 }
-
-const SHIPPING_FEE = 100 // $100 Logistics/Shipping Fee
 
 function launchKeysValid(rawA: FormDataEntryValue | null, rawB: FormDataEntryValue | null) {
   const a = Number(rawA)
