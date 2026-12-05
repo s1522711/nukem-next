@@ -21,7 +21,8 @@ const utcTime = (ms: number, withDay = false) =>
 export default async function DefconPage() {
   const report = await getDefconReport()
   const current = DEFCON_LEVELS[report.level]
-  const next = report.level > 1 ? DEFCON_LEVELS[(report.level - 1) as DefconLevel] : null
+  // Escalation is about order volume, so it uses the automatic level even under an override.
+  const next = report.automaticLevel > 1 ? DEFCON_LEVELS[(report.automaticLevel - 1) as DefconLevel] : null
   const ordersToEscalate = next ? next.minOrders - report.ordersLast24h : 0
   const peak = Math.max(1, ...report.hourly.map(h => h.orders))
 
@@ -37,6 +38,11 @@ export default async function DefconPage() {
         <div className="flex flex-col md:flex-row md:items-center gap-8">
           <div className="text-center md:text-left">
             <div className="text-xs tracking-[0.4em] text-slate-400 uppercase mb-2">Current Condition</div>
+            {report.override && (
+              <div className="inline-block mb-3 px-2 py-1 border border-current text-[10px] tracking-[0.3em] uppercase">
+                Manual override {'//'} set by command
+              </div>
+            )}
             <div className={`text-7xl md:text-8xl font-bold tracking-widest ${current.text}`}>DEFCON {report.level}</div>
             <div className={`text-xl tracking-[0.3em] uppercase mt-2 ${current.text}`}>{current.label}</div>
           </div>
@@ -51,7 +57,7 @@ export default async function DefconPage() {
               <div>
                 <div className="text-[10px] tracking-widest text-slate-500 uppercase">To escalate</div>
                 <div className="text-lg font-bold text-slate-100">
-                  {next ? `${ordersToEscalate} order${ordersToEscalate === 1 ? '' : 's'}` : 'MAXED OUT'}
+                  {report.override ? 'LOCKED' : next ? `${ordersToEscalate} order${ordersToEscalate === 1 ? '' : 's'}` : 'MAXED OUT'}
                 </div>
               </div>
               <div>
@@ -143,7 +149,10 @@ export default async function DefconPage() {
       </div>
 
       <p className="text-center font-mono text-xs text-slate-500 tracking-widest uppercase">
-        The alert level follows the number of acquisitions in the last 24 hours.{' '}
+        {report.override
+          ? `The alert level has been set by command. Order volume alone would put it at DEFCON ${report.automaticLevel}.`
+          : 'The alert level follows the number of acquisitions in the last 24 hours.'}
+        {report.resetAt && ` Count reset by command at ${utcTime(report.resetAt, true)} UTC.`}{' '}
         <Link href="/" className="text-cyan-glow hover:underline">Do your part →</Link>
       </p>
     </div>

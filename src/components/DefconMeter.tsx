@@ -8,10 +8,11 @@ export function DefconMeter({ defcon }: { defcon: Defcon }) {
     <Link
       href="/defcon"
       className={`flex shrink-0 items-center gap-2 border px-3 py-1 whitespace-nowrap font-mono text-xs tracking-widest uppercase hover:bg-white/5 transition-colors ${style.color}`}
-      title={`${defcon.ordersLast24h} acquisition${defcon.ordersLast24h === 1 ? '' : 's'} in the last 24 hours. Click for the readiness report.`}
+      title={`${defcon.override ? 'Level set manually by command. ' : ''}${defcon.ordersLast24h} acquisition${defcon.ordersLast24h === 1 ? '' : 's'} in the last 24 hours. Click for the readiness report.`}
     >
       <span className={`w-2 h-2 ${style.dot}`}></span>
       <span className="font-bold">DEFCON {defcon.level}</span>
+      {defcon.override && <span className="text-[9px] border border-current px-1 leading-tight opacity-80">MAN</span>}
       <span className="hidden xl:inline opacity-70">{'//'} {style.label}</span>
       {/* Pips: one lit per level of alert */}
       <span className="hidden sm:flex gap-0.5" aria-hidden>

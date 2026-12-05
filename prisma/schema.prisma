@@ -115,3 +115,13 @@ model UserAchievement {
 
   @@unique([userId, achievementId])
 }
+
+// Admin controls for the DEFCON meter. A single row (id = 1).
+model DefconControl {
+  id            Int       @id @default(1)
+  // Fixed level set by an admin; null means the level follows recent orders.
+  overrideLevel Int?
+  // Orders before this time don't count (set by a reset); null means no reset yet.
+  countSince    DateTime?
+  updatedAt     DateTime  @updatedAt
+}

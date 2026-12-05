@@ -5,6 +5,8 @@ import { AdminItemsManager } from '@/components/AdminItemsManager'
 import { AdminUserActions } from '@/components/AdminUserActions'
 import { AdminCouponsManager } from '@/components/AdminCouponsManager'
 import { AdminReviewsManager } from '@/components/AdminReviewsManager'
+import { AdminDefconControl } from '@/components/AdminDefconControl'
+import { getDefconReport } from '@/lib/defcon'
 import { countUnlockedAchievements } from '@/lib/achievementStore'
 import { ACHIEVEMENT_COUNT } from '@/lib/achievements'
 
@@ -27,6 +29,7 @@ export default async function AdminDashboard() {
 
   const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } })
   const medalCounts = await countUnlockedAchievements()
+  const defcon = await getDefconReport()
 
   const reviews = await prisma.review.findMany({
     orderBy: { updatedAt: 'desc' },
@@ -45,6 +48,16 @@ export default async function AdminDashboard() {
       </div>
 
       <div className="space-y-16">
+        {/* DEFCON Section */}
+        <section>
+          <AdminDefconControl
+            level={defcon.level}
+            override={defcon.override}
+            automaticLevel={defcon.automaticLevel}
+            ordersCounted={defcon.ordersLast24h}
+          />
+        </section>
+
         {/* Users Section */}
         <section>
           <div className="flex items-center gap-3 mb-6">
