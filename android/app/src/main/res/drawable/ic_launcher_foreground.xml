@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Radiation trefoil inside the 66dp safe zone of a 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFD23F"
+        android:pathData="M58.00,60.93 L69.00,79.98 A30,30 0 0,1 39.00,79.98 L50.00,60.93 A8,8 0 0,0 58.00,60.93 Z M46.00,54.00 L24.00,54.00 A30,30 0 0,1 39.00,28.02 L50.00,47.07 A8,8 0 0,0 46.00,54.00 Z M58.00,47.07 L69.00,28.02 A30,30 0 0,1 84.00,54.00 L62.00,54.00 A8,8 0 0,0 58.00,47.07 Z M48.5,54 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 Z" />
+</vector>
