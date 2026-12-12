@@ -3,6 +3,7 @@ package com.nukemnext.app.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -90,6 +91,10 @@ fun NukemApp() {
     val onTopLevel = tabs.any { tab -> destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true }
 
     Scaffold(
+        // Each screen has its own Scaffold that pads for the status bar and keyboard. This outer one
+        // only makes room for the navigation bar; giving it the window insets too would mark the
+        // status bar as already handled, and the screens' top app bars would slide under it.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             AnimatedVisibility(
                 visible = onTopLevel,
@@ -122,11 +127,11 @@ fun NukemApp() {
             }
         },
     ) { padding ->
-        // Each screen draws its own top app bar, so only the bottom bar's space is taken here.
         NavHost(
             navController = navController,
             startDestination = ShopRoute,
-            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding),
+            // Only the navigation bar's height (which already includes the gesture bar) is consumed.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable<ShopRoute> {
                 ShopScreen(onOpenItem = { navController.navigate(ProductRoute(it)) })
