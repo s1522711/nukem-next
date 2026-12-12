@@ -28,11 +28,11 @@ export type SessionPayload = {
   admin: boolean
 }
 
-async function encrypt(payload: CookiePayload) {
+async function encrypt(payload: CookiePayload, expiresIn = '7d') {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(expiresIn)
     .sign(getKey())
 }
 
@@ -71,7 +71,26 @@ export async function deleteSession() {
 // cache() dedupes the lookup within a single request (layout + page).
 export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const cookieStore = await cookies()
-  const payload = await decrypt(cookieStore.get('session')?.value)
+  return sessionFromToken(cookieStore.get('session')?.value)
+})
+
+// The Android app sends the same kind of signed token as a Bearer header instead of a cookie.
+// It lives longer than the web cookie because phones stay signed in.
+const APP_TOKEN_DAYS = 30
+
+export async function issueAppToken(user: { id: number; sessionVersion: number }) {
+  const expiresAt = new Date(Date.now() + APP_TOKEN_DAYS * 24 * 60 * 60 * 1000)
+  return encrypt({ userId: user.id, sessionVersion: user.sessionVersion, expiresAt }, `${APP_TOKEN_DAYS}d`)
+}
+
+export async function getSessionFromRequest(request: Request): Promise<SessionPayload | null> {
+  const header = request.headers.get('authorization') ?? ''
+  const match = /^Bearer\s+(.+)$/i.exec(header)
+  return match ? sessionFromToken(match[1]) : null
+}
+
+async function sessionFromToken(token: string | undefined): Promise<SessionPayload | null> {
+  const payload = await decrypt(token)
   if (!payload) return null
 
   const user = await prisma.user.findUnique({
@@ -81,4 +100,4 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
   if (!user || user.sessionVersion !== (payload.sessionVersion ?? 0)) return null
 
   return { userId: user.id, username: user.username, admin: user.admin }
-})
+}

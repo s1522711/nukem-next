@@ -24,6 +24,9 @@ Live: <https://nukem-next.vercel.app>
   items, a secret page, and cyber-style page transitions.
 - **Admin panel** (`/admin`): manage users, items (with image upload),
   coupons, reviews and the DEFCON level.
+- **Android app** (`android/`): a native Kotlin and Jetpack Compose client
+  for the shop, cart, checkout, orders and account. See
+  [android/README.md](android/README.md).
 
 ## Stack
 
@@ -36,6 +39,7 @@ Live: <https://nukem-next.vercel.app>
 | Images | Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise `public/img/products` |
 | Analytics | Vercel Analytics |
 | Tests | [Vitest](https://vitest.dev) unit tests for pricing and coupons |
+| Mobile | Native Android app in `android/` (Kotlin, Jetpack Compose, Material 3) using the JSON API in `src/app/api/v1` |
 
 ### Project layout
 
@@ -46,9 +50,11 @@ prisma/
   seed.ts           default users and product catalogue
 src/
   app/              routes (pages) and app/actions (server actions)
+  app/api/v1/       JSON API for the Android app (Bearer-token auth)
   components/       React components
   lib/              session, Prisma client, coupons, DEFCON, achievements, ...
 public/             static images and sounds
+android/            native Android app (Gradle project)
 ```
 
 ## Local development
